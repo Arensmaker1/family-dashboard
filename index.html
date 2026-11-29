@@ -810,6 +810,7 @@ let familyDashboardAuthExpired_ = false;
   const queued = [];
   let bridgeReady = false;
   let bridgePeer = null;
+  let bridgeOrigin = null;
   let seq = 0;
 
   const bridge = document.createElement("iframe");
@@ -835,14 +836,16 @@ let familyDashboardAuthExpired_ = false;
     }
   }
 
-  function post_(payload){
-  if(!bridgePeer) throw new Error("Family Dashboard backend bridge is not ready.");
+function post_(payload){
+  if(!bridgePeer || !bridgeOrigin){
+    throw new Error("Family Dashboard backend bridge is not ready.");
+  }
 
   payload = Object.assign({}, payload, {
     idToken: familyDashboardIdToken
   });
 
-  bridgePeer.postMessage(payload, "*");
+  bridgePeer.postMessage(payload, bridgeOrigin);
 }
 
   function flush_(){
@@ -877,14 +880,48 @@ let familyDashboardAuthExpired_ = false;
     if(!isGoogleBridgeOrigin_(event.origin)) return;
 
     if(msg.type === "fd-bridge-ready"){
-      bridgePeer = event.source;
-      bridgeReady = true;
+      if(!event.source || !bridge.contentWindow) return;
+
+let sourceWindow = event.source;
+let belongsToBridge = false;
+
+try{
+  for(let depth = 0; depth < 10; depth++){
+    if(sourceWindow === bridge.contentWindow){
+      belongsToBridge = true;
+      break;
+    }
+
+    const parentWindow = sourceWindow.parent;
+    if(!parentWindow || parentWindow === sourceWindow) break;
+    sourceWindow = parentWindow;
+  }
+}catch(e){
+  return;
+}
+
+if(!belongsToBridge) return;
+
+      if(bridgePeer && 
+       (event.source !== bridgePeer || event.origin !== bridgeOrigin)){
+        return;
+    }
+
+bridgePeer = event.source;
+bridgeOrigin = event.origin;
+bridgeReady = true;
       console.log("Family Dashboard backend bridge ready:", event.origin); fdCrashContext_("bridge-ready",event.origin);
       flush_();
       return;
     }
 
-    if(!msg.id) return;
+    if(!bridgeReady || !bridgePeer || !bridgeOrigin) return;
+
+if(event.source !== bridgePeer || event.origin !== bridgeOrigin){
+  return;
+}
+
+if(!msg.id) return;
     const job = pending.get(msg.id);
     if(!job) return;
     pending.delete(msg.id);
