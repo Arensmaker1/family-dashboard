@@ -3966,92 +3966,163 @@ function groceryFrac_(s){
  return total||0;
 }
 function groceryCanonicalName_(name){
- let n=String(name||"").toLowerCase()
-   .replace(/\([^)]*\)/g," ")
-   .replace(/\b(fresh|finely|roughly|coarsely|thinly|thickly|small|medium|large|extra large|chopped|diced|minced|sliced|grated|shredded|peeled|seeded|drained|rinsed|packed|divided|squeezed dry|for serving|for garnish|to taste)\b/g," ")
-   .replace(/[^\w\s-]/g," ").replace(/\s+/g," ").trim();
- const aliases=[
-   [/\b(cilantro leaves|fresh cilantro|cilantro)\b/,"cilantro"],
-   [/\b(flat leaf parsley|flat-leaf parsley|italian parsley|fresh parsley|parsley)\b/,"parsley"],
-   [/\b(cucumbers|cucumber)\b/,"cucumber"],
-   [/\b(crushed tomato|crushed tomatoes)\b/,"crushed tomatoes"],
-   [/\b(green onions|green onion|scallions|scallion)\b/,"green onions"],
-   [/\b(jalapeños|jalapeño|jalapenos|jalapeno)\b/,"jalapeno"],
-   [/\b(cherry tomatoes|cherry tomato)\b/,"cherry tomatoes"],
-   [/\b(raspberries|raspberry)\b/,"raspberries"],
-   [/\b(berries|mixed berries|berry)\b/,"berries"],
-   [/\b(celery stalks|celery stalk|celery)\b/,"celery"],
-   [/\b(spinach leaves|baby spinach|spinach)\b/,"spinach"],
-   [/\b(broccoli florets|broccoli crowns|broccoli crown|broccoli)\b/,"broccoli"],
-   [/\b(cauliflower florets|cauliflower)\b/,"cauliflower"],
-   [/\b(carrots|carrot)\b/,"carrots"],
-   [/\b(mushrooms|mushroom)\b/,"mushrooms"],
-   [/\b(blueberries|blueberry)\b/,"blueberries"],
-   [/\b(strawberries|strawberry)\b/,"strawberries"],
-   [/\b(blackberries|blackberry)\b/,"blackberries"],
-   [/\b(chicken broth|chicken stock)\b/,"chicken broth"],
-   [/\b(beef broth|beef stock)\b/,"beef broth"],
-   [/\b(vegetable broth|vegetable stock|veggie broth|veggie stock)\b/,"vegetable broth"],
-   [/\b(mozzarella cheese|mozzarella)\b/,"mozzarella"],
-   [/\b(cheddar cheese|cheddar)\b/,"cheddar"],
-   [/\b(parmesan cheese|parmesan)\b/,"parmesan"],
-   [/\b(pepper jack cheese|pepper jack)\b/,"pepper jack"],
-   [/\b(cream cheese)\b/,"cream cheese"],
-   [/\b(sour cream)\b/,"sour cream"],
-   [/\b(greek yogurt)\b/,"greek yogurt"],
-   [/\b(boneless skinless chicken breasts?|boneless skinless chicken|chicken breasts?|chicken breast|chicken)\b/,"chicken breast"],
-   [/\b(black peppercorns|ground black pepper|black pepper)\b/,"black pepper"],
-   [/\b(cayenne pepper|ground cayenne|cayenne)\b/,"cayenne pepper"],
-   [/\b(ground cinnamon|cinnamon)\b/,"cinnamon"],
-   [/\b(crushed red pepper flakes|red pepper flakes|crushed red pepper)\b/,"crushed red pepper"],
-   [/\b(dried oregano|oregano)\b/,"oregano"],
-   [/\b(chili powder)\b/,"chili powder"],
-   [/\b(extra virgin olive oil|extra-virgin olive oil|olive oil)\b/,"olive oil"],
-   [/\b(apple cider vinegar)\b/,"apple cider vinegar"],
-   [/\b(dijon mustard)\b/,"dijon mustard"],
-   [/\b(buffalo sauce)\b/,"buffalo sauce"],
-   [/\b(romaine lettuce|romaine hearts|romaine)\b/,"romaine lettuce"],
-   [/\b(iceberg lettuce|iceberg)\b/,"iceberg lettuce"],
-   [/\b(lettuce\/cabbage|lettuce and cabbage|lettuce cabbage)\b/,"lettuce/cabbage mix"],
-   [/\b(lettuce|greens)\b/,"lettuce"],
-   [/\b(poblano\/onion|poblano and onion|poblano onion)\b/,"poblano + onion"],
-   [/\b(peppers\/onions|pepper\/onion|peppers and onions|pepper and onion|peppers onions|pepper onions)\b/,"peppers + onions"],
-   [/\b(black beans|black bean)\b/,"black beans"],
-   [/\b(cannellini beans|cannellini bean|white beans|white bean)\b/,"cannellini beans"],
-   [/\b(chickpeas|chickpea|garbanzo beans|garbanzo bean)\b/,"chickpeas"],
-   [/\b(cooked lentils|lentils|lentil)\b/,"lentils"],
-   [/\b(oats|rolled oats|old fashioned oats|old-fashioned oats)\b/,"oats"],
-   [/\b(chia seeds|chia seed|chia)\b/,"chia seeds"],
-   [/\b(ground flaxseed|ground flax seed|ground flax|flaxseed|flax seed)\b/,"ground flax"],
-   [/\b(high fiber cereal|high-fiber cereal)\b/,"high-fiber cereal"],
-   [/\b(cooked rice|rice)\b/,"rice"],
-   [/\b(fresh ginger|ginger)\b/,"fresh ginger"],
-   [/\b(harissa paste|harissa)\b/,"harissa paste"],
-   [/\b(garam masala)\b/,"garam masala"],
-   [/\b(ancho chiles?|dried ancho chiles?)\b/,"ancho chiles"],
-   [/\b(guajillo chiles?|dried guajillo chiles?)\b/,"guajillo chiles"],
-   [/\b(pickled jalapeños|pickled jalapenos)\b/,"pickled jalapeños"],
-   [/\b(pickled onions|pickled onion)\b/,"pickled onions"],
-   [/\b(pepperoncini|pepperoncinis)\b/,"pepperoncini"],
-   [/\b(chickpea falafel|falafel)\b/,"falafel"],
-   [/\b(roasted red peppers|roasted red pepper)\b/,"roasted red pepper"],
-   [/\b(roma tomatoes|roma tomato)\b/,"roma tomatoes"],
-   [/\b(sweet potatoes|sweet potato)\b/,"sweet potato"],
-   [/\b(potatoes|potato)\b/,"potato"],
-   [/\b(tomatoes|tomato)\b/,"tomato"],
-   [/\b(limes|lime)\b/,"lime"],[/\b(lemons|lemon)\b/,"lemon"],
-   [/\b(garlic cloves|garlic clove|garlic)\b/,"garlic"],
-   [/\b(poblano peppers|poblano pepper|poblanos|poblano)\b/,"poblano"],
-    [/\b(bell peppers|bell pepper|sweet peppers|sweet pepper)\b/,"bell pepper"],
-    [/\b(yellow onions|yellow onion)\b/,"yellow onion"],
-   [/\b(red onions|red onion)\b/,"red onion"],
-   [/\b(white onions|white onion)\b/,"white onion"],
-    [/\b(onions|onion)\b/,"onion"]
- ];
- for(let [rx,v] of aliases)if(rx.test(n))return v;
- return n;
+  let n=String(name||"").toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/\([^)]*\)/g," ")
+    .replace(/\b(fin­ely|finely|roughly|coarsely|thinly|thickly|extra large|small|medium|large|chopped|diced|minced|sliced|grated|shredded|peeled|seeded|drained|rinsed|packed|divided|squeezed dry|for serving|for garnish|to taste)\b/g," ")
+    .replace(/[^\w\s-]/g," ")
+    .replace(/\s+/g," ").trim();
+
+  // Fresh citrus juice and zest share whole fruit.
+  if(/^(?:fresh )?(?:lemon juice|juice of lemon|lemons?)$/.test(n) ||
+     /\blemons?\b.*\bzest\b|\bzest\b.*\blemons?\b/.test(n))
+    return "lemon";
+
+  if(/^(?:fresh )?(?:lime juice|juice of lime|limes?|lime wedges)$/.test(n) ||
+     /\blimes?\b.*\bzest\b|\bzest\b.*\blimes?\b/.test(n))
+    return "lime";
+
+  // Preserve rice varieties and processed ingredients.
+  if(/\brice\b/.test(n))return n;
+
+  if(/\b(powder|vinegar|oil|paste|sauce|juice|frozen|canned|sun-dried|sundried|dried|starch|pickled|blend)\b/.test(n))
+    return n;
+
+  const aliases=[
+    [/^(?:fresh )?cilantro(?: leaves)?$/,"cilantro"],
+    [/^(?:fresh |flat leaf |flat-leaf |italian )?parsley$/,"parsley"],
+    [/^cucumbers?$/,"cucumber"],
+    [/^crushed tomatoes?$/,"crushed tomatoes"],
+    [/^(?:green onions?|scallions?|spring onions?)$/,"green onions"],
+    [/^jalapenos?$/,"jalapeno"],
+    [/^cherry tomato(?:es)?$/,"cherry tomatoes"],
+    [/^raspberr(?:y|ies)$/,"raspberries"],
+    [/^(?:mixed )?berr(?:y|ies)$/,"berries"],
+    [/^blueberr(?:y|ies)$/,"blueberries"],
+    [/^strawberr(?:y|ies)$/,"strawberries"],
+    [/^blackberr(?:y|ies)$/,"blackberries"],
+    [/^celery(?: stalks?)?$/,"celery"],
+    [/^(?:baby )?spinach(?: leaves)?$/,"spinach"],
+    [/^broccoli(?: florets| crowns?)?$/,"broccoli"],
+    [/^cauliflower(?: florets)?$/,"cauliflower"],
+    [/^carrots?$/,"carrots"],
+    [/^mushrooms?$/,"mushrooms"],
+
+    // Broths retain their individual varieties.
+    [/^(?:low[- ]sodium )?chicken (?:broth|stock)$/,"chicken broth"],
+    [/^(?:low[- ]sodium )?beef (?:broth|stock)$/,"beef broth"],
+    [/^(?:low[- ]sodium )?(?:vegetable|veggie) (?:broth|stock)$/,"vegetable broth"],
+
+    // Dairy: preserve meaningful product differences.
+    [/^mozzarella(?: cheese)?$/,"mozzarella"],
+    [/^cheddar(?: cheese)?$/,"cheddar"],
+    [/^parmesan(?: cheese)?$/,"parmesan"],
+    [/^pepper jack(?: cheese)?$/,"pepper jack"],
+    [/^monterey jack(?: cheese)?$/,"monterey jack"],
+    [/^cream cheese$/,"cream cheese"],
+    [/^sour cream$/,"sour cream"],
+    [/^(?:(?:plain|nonfat|non-fat|fat-free)\s+)*greek yogurt$/,"plain nonfat greek yogurt"],
+
+    // Never merge different cuts of meat.
+    [/^(?:raw |cooked )?(?:boneless )?(?:skinless )?chicken breasts?$/,"chicken breast"],
+    [/^(?:raw |cooked )?(?:boneless )?(?:skinless )?chicken thighs?$/,"chicken thighs"],
+
+    // Seasonings.
+    [/^(?:ground |cracked )?black pepper$/,"black pepper"],
+    [/^(?:ground )?cumin$/,"ground cumin"],
+    [/^(?:ground )?cayenne(?: pepper)?$/,"cayenne pepper"],
+    [/^(?:ground )?cinnamon$/,"cinnamon"],
+    [/^(?:crushed )?red pepper(?: flakes)?$/,"red pepper flakes"],
+
+    // Leafy vegetables.
+    [/^romaine(?: lettuce| hearts)?$/,"romaine lettuce"],
+    [/^iceberg(?: lettuce)?$/,"iceberg lettuce"],
+    [/^lettuce$/,"lettuce"],
+
+    // Pantry staples.
+    [/^black beans?$/,"black beans"],
+    [/^black soy ?beans?$/,"black soy beans"],
+    [/^cannellini beans?$/,"cannellini beans"],
+    [/^(?:chickpeas?|garbanzo beans?)$/,"chickpeas"],
+    [/^(?:cooked )?lentils?$/,"lentils"],
+    [/^(?:rolled |old-fashioned |old fashioned )?oats$/,"oats"],
+    [/^chia(?: seeds?)?$/,"chia seeds"],
+    [/^(?:ground )?flax(?:seed| seeds?)?$/,"ground flax"],
+    [/^high[- ]fiber cereal$/,"high-fiber cereal"],
+    [/^(?:fresh )?ginger$/,"fresh ginger"],
+    [/^garam masala$/,"garam masala"],
+    [/^pepperoncinis?$/,"pepperoncini"],
+    [/^falafel$/,"falafel"],
+
+    // Fresh produce.
+    [/^roasted red peppers?$/,"roasted red pepper"],
+    [/^roma tomato(?:es)?$/,"roma tomatoes"],
+    [/^sweet potato(?:es)?$/,"sweet potato"],
+    [/^potato(?:es)?$/,"potato"],
+    [/^tomato(?:es)?$/,"tomato"],
+    [/^garlic(?: cloves?| bulbs?)?$/,"garlic"],
+    [/^poblano(?:s| peppers?)?$/,"poblano"],
+    [/^(?:bell|sweet) peppers?$/,"bell pepper"],
+    [/^yellow onions?$/,"yellow onion"],
+    [/^red onions?$/,"red onion"],
+    [/^white onions?$/,"white onion"],
+    [/^onions?$/,"onion"],
+    [/^eggs?$/,"eggs"],
+    [/^avocados?$/,"avocado"],
+    [/^zucchinis?$/,"zucchini"],
+    [/^shallots?$/,"shallot"],
+    [/^tomatillos?$/,"tomatillo"]
+  ];
+
+  for(const [rx,value] of aliases){
+    if(rx.test(n))return value;
+  }
+
+  return n;
 }
 function groceryQtyParts_(x){
+   // Zest is obtained from fruit already being purchased.
+ if(/\b(?:lemon|lime)\s+zest\b|\bzest\s+of\s+(?:a\s+)?(?:lemon|lime)\b/i.test(String(x.name||""))){
+   return {n:0,u:"zest"};
+ }
+   // Prefer exact numeric recipe quantities from the backend.
+ if(x.amount!==null && x.amount!==undefined &&
+    x.amount!=="" && Number.isFinite(Number(x.amount))){
+   let u=String(x.unit||"").toLowerCase().trim();
+   const units={
+     cups:"cup",
+     tablespoons:"tbsp",
+     tablespoon:"tbsp",
+     teaspoons:"tsp",
+     teaspoon:"tsp",
+     ounces:"oz",
+     ounce:"oz",
+     pounds:"lb",
+     pound:"lb",
+     lbs:"lb",
+     cans:"can",
+     cloves:"clove",
+     bulbs:"bulb",
+     heads:"head",
+     stalks:"stalk",
+     bunches:"bunch",
+     bags:"bag",
+     packages:"package",
+     pkg:"package",
+     pkgs:"package",
+     cartons:"carton",
+     containers:"container",
+     pints:"pint",
+     quarts:"quart",
+     gallons:"gallon",
+     boxes:"box",
+     jars:"jar",
+     whole:""
+   };
+   u=Object.prototype.hasOwnProperty.call(units,u)?units[u]:u;
+   return {n:Number(x.amount),u};
+ }
  let raw=`${x.qty||""} ${x.name||""}`.toLowerCase().replace(/[–—]/g,"-");
  let m=raw.match(/(\d+(?:\s+\d+\/\d+|\.\d+|\/\d+)?|[½⅓⅔¼¾⅛])\s*(cups?|tbsp|tablespoons?|tsp|teaspoons?|cans?|cloves?|bunch(?:es)?|bags?|packages?|pkgs?|cartons?|pints?|quarts?|gallons?|lbs?|pounds?|oz|ounces?|whole)?\b/);
  if(!m)return {n:0,u:""};
@@ -4060,9 +4131,122 @@ function groceryQtyParts_(x){
 }
 function groceryShoppingUnit_(name,rows){
  let p=rows.map(groceryQtyParts_),sum=u=>p.filter(x=>x.u===u).reduce((a,x)=>a+x.n,0),
- bare=p.filter(x=>x.n&&!x.u).reduce((a,x)=>a+x.n,0),cups=sum("cup"),oz=sum("oz"),lbs=sum("lb"),
+ bare=p.filter(x=>x.n&&!x.u).reduce((a,x)=>a+x.n,0),cups=sum("cup")+sum("tbsp")/16+sum("tsp")/48,
+oz=sum("oz"),lbs=sum("lb"),
  cans=sum("can"),bunches=sum("bunch"),bags=sum("bag"),packages=sum("package"),pints=sum("pint"),quarts=sum("quart"),cartons=sum("carton");
  const ceil=n=>Math.max(1,Math.ceil(n-.0001)),ct=(n,s,pl=s+"s")=>`${ceil(n)} ${ceil(n)===1?s:pl}`,pkg=(need,size,label="package")=>ct(Math.max(1,need/size),label);
+    // Standard retail package conversions.
+  const weightOz=oz+lbs*16;
+
+  // Dairy and eggs.
+  if(name==="plain nonfat greek yogurt" ||
+     name==="greek yogurt" ||
+     name==="sour cream"){
+    return ct((weightOz+cups*8+
+      sum("container")*16)/16,"16 oz container");
+  }
+
+  if(/^(cotija|feta|blue cheese|monterey jack|mozzarella pearls)$/.test(name) ||
+     /\bcheese blend\b|\bcheddar blend\b/.test(name)){
+    return ct((weightOz+cups*4+
+      packages*8)/8,"8 oz package");
+  }
+
+  if(name==="butter"){
+    return ct((weightOz+cups*8+
+      packages*16)/16,"1 lb package");
+  }
+
+  if(name==="reduced-fat cream cheese"){
+    return ct((weightOz+cups*8+
+      packages*8)/8,"8 oz package");
+  }
+
+  if(name==="egg whites"){
+    return ct((weightOz+cups*8+
+      cartons*16)/16,"16 oz carton");
+  }
+
+  if(/^(milk|unsweetened almond milk|almond milk)$/.test(name)){
+    return ct(quarts+sum("gallon")*4+
+      pints/2+cups/4+oz/32,"quart");
+  }
+
+  // Broth: standard 32 oz cartons.
+  if(/^(?:low[- ]sodium )?(?:(?:chicken|beef|vegetable) )?(?:broth|stock)$/.test(name)){
+    return ct(cartons+quarts+pints/2+
+      cups/4+oz/32,"32 oz carton");
+  }
+
+  // Canned beans: approximately 1.5 cups drained.
+  if(name==="black soy beans"){
+    return ct(cans+cups/1.5+weightOz/15,"can");
+  }
+
+  // Dry pasta: standard one-pound boxes.
+  if(/^(?:dry |uncooked )?(?:macaroni|rotini|penne|spaghetti|linguine|fettuccine|rigatoni|farfalle|orzo|pasta)$/.test(name)){
+    return ct(sum("box")+packages+
+      weightOz/16+cups/4,"1 lb box","1 lb boxes");
+  }
+
+  // Baking staples.
+  if(name==="flour"||name==="all-purpose flour"){
+    return ct(bags+weightOz/80+cups/18,"5 lb bag");
+  }
+
+  if(name==="cornstarch"){
+    return ct(sum("box")+weightOz/16+
+      cups/2,"16 oz box","16 oz boxes");
+  }
+
+  // Additional fresh produce.
+  if(name==="cabbage"){
+    return ct(bare+sum("head")+cups/8+
+      weightOz/32,"head");
+  }
+
+  if(name==="green onions"){
+    return ct(bunches+bare/6+cups/0.75,"bunch","bunches");
+  }
+
+  if(name==="cauliflower rice"){
+    return ct(bags+(weightOz+cups*4)/12,"12 oz bag");
+  }
+
+  if(name==="corn kernels"){
+    return ct(bags+cans+(weightOz+cups*5)/12,"package");
+  }
+
+  if(name==="avocado"||name==="zucchini"||
+     name==="shallot"||name==="tomatillo"){
+    return ct(bare+cups,name,
+      name==="avocado"?"avocados":name+"s");
+  }
+
+  if(/^(?:yukon gold|russet|red|gold) potatoes?$/.test(name)){
+    return ct(bare+weightOz/8+cups/1.5,"potato","potatoes");
+  }
+
+  if(name==="greek-yogurt ranch"){
+    return ct((weightOz+cups*8)/12+
+      sum("bottle"),"bottle");
+  }
+
+  if(name==="pepperoncini"||
+     /^pickled\b/.test(name)){
+    return ct(sum("jar")+(weightOz+cups*8)/12,"jar");
+  }
+  // Eggs are purchased in dozen-count cartons.
+ if(name==="egg"||name==="eggs"){
+   let dozens=Math.max(1,Math.ceil(bare/12));
+   return `${dozens} dozen`;
+ }
+
+ // Fresh tomatoes are purchased whole.
+ if(name==="tomato"||name==="roma tomatoes"){
+   let count=Math.max(1,Math.ceil(bare+cups/0.75+oz/6));
+   return `${count} ${count===1?"tomato":"tomatoes"}`;
+ }
  if(name==="celery")return ct(Math.max(1,bunches+cups/4),"bunch");
  if(["cilantro","parsley"].includes(name))return ct(Math.max(1,bunches+cups/2),"bunch");
  if(["raspberries","berries","blueberries","blackberries"].includes(name)){let c=cups+pints*2+quarts*4+oz/5;if(c<=2)return"1 pint";if(c<=4)return"1 quart";return ct(c/4,"quart")}
@@ -4074,13 +4258,31 @@ function groceryShoppingUnit_(name,rows){
   if(name==="bell pepper")return ct(Math.max(1,bare+cups/1.25||rows.length),"bell pepper","bell peppers");
   if(name==="onion")return ct(Math.max(1,bare+cups/1.5||rows.length),"onion","onions");
  if(["red onion","yellow onion","white onion"].includes(name))return ct(Math.max(1,bare+cups/1.5),name,name+"s");
- if(name==="garlic")return ct(sum("clove")?sum("clove")/10:Math.max(1,bare||1),"bulb");
- if(name==="lime"||name==="lemon")return ct(Math.max(1,bare+sum("tbsp")/2+cups*8),name);
+  // Garlic: approximately 10 cloves per bulb.
+ if(name==="garlic"){
+   return ct(bare+sum("bulb")+sum("clove")/10,"bulb");
+ }
+
+ // Citrus: approximately 3 tbsp per lemon, 2 tbsp per lime.
+ if(name==="lime"||name==="lemon"){
+   const juiceYield=name==="lemon"?3:2;
+   const totalTbsp=cups*16;
+   return ct(bare+totalTbsp/juiceYield,name);
+ }
+  // Garlic: approximately 10 cloves per bulb.
+ if(name==="garlic"){
+   return ct(bare+sum("bulb")+sum("clove")/10,"bulb");
+ }
+
  if(name==="spinach"){if(bags)return ct(bags,"bag");return pkg(Math.max(5,oz+cups*1.05+lbs*16),5,"bag")}
  if(name==="broccoli")return ct(Math.max(1,bare+cups/3+lbs),"head");
  if(name==="cauliflower")return ct(Math.max(1,bare+cups/4+lbs),"head");
  if(name==="carrots")return ct(Math.max(1,lbs+cups/3+oz/16),"lb","lbs");
- if(name==="mushrooms")return pkg(Math.max(8,oz+lbs*16+cups*3),8,"package");
+ if(/\bmushrooms?$/.test(name)){
+  let totalOz=oz+lbs*16+cups*3+packages*8;
+  let count=Math.max(1,Math.ceil(totalOz/8-0.000001));
+  return `${count} ${count===1?"package":"packages"} (8 oz each)`;
+}
  if(name==="roasted red pepper")return"1 jar";
  if(name==="roma tomatoes")return ct(Math.max(1,bare+lbs*4+cups/.75),"Roma tomato","Roma tomatoes");
  if(name==="tomato")return ct(Math.max(1,bare+lbs*3+cups/.75),"tomato");
@@ -4092,10 +4294,13 @@ function groceryShoppingUnit_(name,rows){
  if(name==="cream cheese")return pkg(Math.max(8,oz+lbs*16+cups*8+packages*8),8,"package");
  if(name==="sour cream"||name==="greek yogurt")return pkg(Math.max(16,oz+lbs*16+cups*8),16,"container");
 
- // Meat is bought by pounds, not recipe-sized ounces.
- if(name==="chicken breast"){
-   let needLbs=lbs+oz/16;
-   return `${Math.max(1,Math.ceil(needLbs-.0001))} lb${Math.max(1,Math.ceil(needLbs-.0001))===1?"":"s"}`;
+  // Meat and seafood: round up to the nearest quarter pound.
+ if(String(rows[0]?.category||"").toLowerCase()==="meat & seafood"
+    && (lbs>0||oz>0) && bare===0
+    && p.every(x=>!x.n||["lb","oz"].includes(x.u))){
+   const needLbs=lbs+oz/16;
+   const buyLbs=Math.ceil(needLbs*4-0.000001)/4;
+   return `${buyLbs} lb`;
  }
 
  // Pantry seasonings and bottled condiments are purchase units, not teaspoons.
@@ -4127,7 +4332,8 @@ function groceryShoppingUnit_(name,rows){
  if(name==="oats")return "1 container";
  if(name==="chia seeds"||name==="ground flax")return "1 bag";
  if(name==="high-fiber cereal")return "1 box";
- if(name==="rice")return "1 bag";
+ if(/^(?:(?:uncooked|dry|long grain|short grain|white|brown|jasmine|basmati|wild|arborio|black|red|sushi)\s+)*rice$/.test(name))
+  return ct(Math.max(1,bags+Math.max(cups/5,lbs/2+oz/32)),"bag");
  if(name==="fresh ginger")return "1 knob";
  if(name==="harissa paste")return "1 jar";
  if(name==="garam masala")return "1 bottle";
@@ -4138,40 +4344,40 @@ function groceryShoppingUnit_(name,rows){
  return "";
 }
 function groceryPurchaseRule_(name,rows){
- let shopping=groceryShoppingUnit_(name,rows);if(shopping)return shopping;
- let parts=rows.map(groceryQtyParts_),sum=u=>parts.filter(p=>p.u===u).reduce((a,p)=>a+p.n,0),all=parts.reduce((a,p)=>a+p.n,0);
- if(name==="cilantro"||name==="parsley"){
-   let cups=sum("cup"),bunch=sum("bunch");
-   return `${Math.max(1,Math.ceil(bunch+(cups?cups/2:0)))} bunch${Math.max(1,Math.ceil(bunch+(cups?cups/2:0)))===1?"":"es"}`;
- }
- if(name==="cucumber"){
-   let whole=parts.filter(p=>!p.u).reduce((a,p)=>a+p.n,0),cups=sum("cup");
-   let count=Math.max(1,Math.ceil(whole+(cups?cups/1.5:0)));
-   return `${count}`;
- }
- if(name==="crushed tomatoes"){
-   let cans=sum("can"),cups=sum("cup"),oz=sum("oz");
-   // Standard recipe assumption for cart planning: a 14–15 oz can is ~1.75 cups.
-   let count=Math.max(1,Math.ceil(cans+cups/1.75+oz/14.5));
-   return `${count} can${count===1?"":"s"}`;
- }
- if(name==="lime"||name==="lemon"){
-   let whole=parts.filter(p=>!p.u).reduce((a,p)=>a+p.n,0),tbsp=sum("tbsp"),cups=sum("cup");
-   let count=Math.max(1,Math.ceil(whole+tbsp/2+cups*8));
-   return `${count}`;
- }
- if(name==="garlic"){
-   let cloves=sum("clove"),whole=parts.filter(p=>!p.u).reduce((a,p)=>a+p.n,0);
-   if(cloves)return `${Math.max(1,Math.ceil(cloves/10))} bulb${Math.ceil(cloves/10)===1?"":"s"}`;
-   if(whole)return `${Math.ceil(whole)}`;
- }
- // Same-unit quantities can be safely summed. Mixed units stay descriptive instead of fake precision.
- let units=[...new Set(parts.filter(p=>p.n&&p.u).map(p=>p.u))];
- if(units.length===1){
-   let u=units[0],n=sum(u),pretty=Number.isInteger(n)?String(n):String(Math.round(n*100)/100);
-   return `${pretty} ${u}${n!==1&&u!=="tbsp"&&u!=="tsp"?"s":""}`;
- }
- return rows.map(x=>String(x.qty||"").trim()).filter(Boolean).join(" + ");
+  const shopping=groceryShoppingUnit_(name,rows);
+  if(shopping)return shopping;
+
+  const parts=rows.map(groceryQtyParts_);
+  const totals=new Map();
+
+  parts.forEach(p=>{
+    if(!Number.isFinite(p.n)||p.n<=0)return;
+
+    const unit=p.u||"";
+    totals.set(unit,(totals.get(unit)||0)+p.n);
+  });
+
+  if(!totals.size){
+    return rows.map(x=>String(x.qty||"").trim())
+      .filter(Boolean).join(" + ")||"As needed";
+  }
+
+  const quantities=[];
+
+  totals.forEach((amount,unit)=>{
+    if(!unit){
+      quantities.push(String(Math.ceil(amount-0.000001)));
+      return;
+    }
+
+    const pretty=Number.isInteger(amount)
+      ?String(amount)
+      :String(Math.ceil(amount*100)/100);
+
+    quantities.push(`${pretty} ${unit}`);
+  });
+
+  return quantities.join(" + ");
 }
 function groceryVague_(name){
  return /\b(crunchy vegetables|mixed vegetables|vegetables|herbs|seasoning|spices|toppings|garnish|sweet potato \+ black beans)\b/i.test(name||"");
@@ -4229,8 +4435,17 @@ function smartCartConsolidate_(items){
  return out.sort((a,b)=>String(a.category||"").localeCompare(String(b.category||""))||String(a.name||"").localeCompare(String(b.name||"")));
 }
 function applySmartCart_(){
- if(!WG||!Array.isArray(WG.items))return;
- WG.items=smartCartConsolidate_(WG.items);
+  if(!WG||!Array.isArray(WG.items))return;
+
+  if(!Array.isArray(WG._rawGroceryItems)){
+    WG._rawGroceryItems=JSON.parse(
+      JSON.stringify(WG.items)
+    );
+  }
+
+  WG.items=smartCartConsolidate_(
+    JSON.parse(JSON.stringify(WG._rawGroceryItems))
+  );
 }
 
 function setWeekGroceryChecks(v){WG.items.forEach((_,i)=>{let e=document.getElementById("wgCheck"+i);if(e)e.checked=v})}
