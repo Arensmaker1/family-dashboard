@@ -2357,8 +2357,10 @@ function musicCenterHtml_(msg=""){
  let presets=MUSIC.presets.map((p,i)=>`<div class="musicPreset"><b>🎵 ${esc(p.name)}</b><button class="btn ${p.playlist?"primaryAction":""}" onclick="musicPlayPreset_(${i})">${p.playlist?"Play":"Set playlist"}</button></div>`).join("");
  let setup=MUSIC.presets.map((p,i)=>`<div class="musicSetupRow"><input id="musicPresetName${i}" value="${esc(p.name)}"><input id="musicPresetUrl${i}" value="${esc(p.playlist||"")}" placeholder="YouTube playlist URL or playlist ID"><button class="btn" onclick="musicSavePresetRow_(${i})">Save</button></div>`).join("");
  let results=(MUSIC.searchResults||[]).map((r,i)=>{
- const albumInfo=r.playlistId
-  ?` • Album • ${r.inspected?r.trackCount+" tracks":"Unverified"}`
+const albumInfo=r.verified&&r.verifiedTracks?.length
+ ?` • ✓ Verified Album • ${r.verifiedTracks.length} tracks`
+ :r.playlistId
+  ?` • Album • ${r.inspected?r.trackCount+" tracks":"Unverified"}${r.expectedCount?` • ${r.matchedCount||0}/${r.expectedCount} matched`:""}`
   :"";
 
  return `<div class="musicSearchResult">
@@ -2486,11 +2488,21 @@ function musicPlaySearchResult_(i){
  const r=MUSIC.searchResults?.[i];
  if(!r)return;
 
+ // Play verified recordings in original album order.
+ if(r.verified&&r.verifiedTracks?.length){
+  MUSIC.currentAlbum=r;
+  MUSIC.shuffle=false;
+  musicPlayQueue_(r.verifiedTracks);
+  return;
+ }
+
+ // Fall back to the original YouTube playlist.
  if(r.playlistId){
   musicPlayAlbum_(r);
   return;
  }
 
+ // Preserve individual song playback.
  if(r.videoId){
   musicPlayVideo_(r.videoId,r.title,r.channel);
  }
