@@ -2356,7 +2356,21 @@ function musicCenterHtml_(msg=""){
  musicSyncNow_();let vol=65;try{if(MUSIC.ready)vol=MUSIC.player.getVolume()}catch(_){}
  let presets=MUSIC.presets.map((p,i)=>`<div class="musicPreset"><b>🎵 ${esc(p.name)}</b><button class="btn ${p.playlist?"primaryAction":""}" onclick="musicPlayPreset_(${i})">${p.playlist?"Play":"Set playlist"}</button></div>`).join("");
  let setup=MUSIC.presets.map((p,i)=>`<div class="musicSetupRow"><input id="musicPresetName${i}" value="${esc(p.name)}"><input id="musicPresetUrl${i}" value="${esc(p.playlist||"")}" placeholder="YouTube playlist URL or playlist ID"><button class="btn" onclick="musicSavePresetRow_(${i})">Save</button></div>`).join("");
- let results=(MUSIC.searchResults||[]).map((r,i)=>`<div class="musicSearchResult"><img src="${esc(r.thumbnail||"")}" alt=""><div><b>${esc(r.title||"Track")}</b><span>${esc(r.channel||"YouTube")}</span></div><button class="btn primaryAction" onclick="musicPlaySearchResult_(${i})">▶ Play</button></div>`).join("");
+ let results=(MUSIC.searchResults||[]).map((r,i)=>{
+ const albumInfo=r.playlistId
+  ?` • Album • ${r.inspected?r.trackCount+" tracks":"Unverified"}`
+  :"";
+
+ return `<div class="musicSearchResult">
+  <img src="${esc(r.thumbnail||"")}" alt="">
+  <div>
+   <b>${esc(r.title||"Track")}</b>
+   <span>${esc(r.channel||"YouTube")}${esc(albumInfo)}</span>
+  </div>
+  <button class="btn primaryAction"
+   onclick="musicPlaySearchResult_(${i})">▶ Play</button>
+ </div>`;
+}).join("");
  return `<div class="musicCenterWrap"><div class="musicCenterHead"><div><h2>🎵 NORAD Music Center</h2><div class="musicHint">Ask Lewis for a song, artist, playlist, or let NORAD pick something.</div></div></div>${msg?`<div class="note">${esc(msg)}</div>`:""}<div class="musicNow"><div class="musicArt">${musicThumb_()?`<img src="${musicThumb_()}" alt="">`:"🎵"}</div><div><div class="musicTitle">${esc(MUSIC.currentTitle||"Nothing playing")}</div><div class="musicArtist">${esc(MUSIC.currentArtist||"Choose some music below")}</div><div class="musicControls"><button class="btn" onclick="musicPrevious_()">⏮</button><button class="btn primaryAction" onclick="musicTogglePlay_()">${MUSIC.playing?"⏸ Pause":"▶ Play"}</button><button class="btn" onclick="musicNext_()">⏭</button><button class="btn ${MUSIC.shuffle?"active":""}" onclick="musicShuffle_()">🔀 Shuffle</button></div><div class="musicVolume"><span>🔈</span><input type="range" min="0" max="100" value="${vol}" oninput="musicVolume_(this.value)"><span>🔊</span></div></div></div><h3 style="margin:14px 0 6px">🔎 FIND SOMETHING</h3><div class="musicSearchRow"><input id="musicSearchInput" value="${esc(MUSIC.lastQuery||"")}" placeholder="Song, artist, album…" onkeydown="if(event.key==='Enter')musicSearchUI_()"><button class="btn primaryAction" onclick="musicSearchUI_()">Search</button></div><div class="musicDiscoveryActions"><button class="btn" onclick="musicRandom_()">🎲 Play Something</button><button class="btn" onclick="musicRandom_()">🔁 Something Else</button>${MUSIC.currentArtist?'<button class="btn" onclick="musicMoreLikeThis_()">✨ More Like This</button>':""}</div><div class="musicSearchStatus">${MUSIC.searching?"Searching the music bunker…":""}</div>${results?`<div class="musicSearchResults">${results}</div>`:""}<h3 style="margin:14px 0 6px">PLAYLISTS</h3><div class="musicPresetGrid">${presets}</div><div class="musicSetup"><h3>⚙️ PLAYLIST SETUP</h3><div class="musicHint">Paste a YouTube playlist URL or playlist ID.</div>${setup}</div><div class="actions"><button class="btn" onclick="closeModal()">Done</button></div></div>`;
 }
 function openMusicCenter(){musicLoadPresets_();ensureYouTubePlayer_();openModal(musicCenterHtml_(),{closeAction:"closeModal()"});activity()}
