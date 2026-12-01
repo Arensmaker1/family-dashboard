@@ -2352,6 +2352,15 @@ function musicSyncNow_(){
  }catch(_){}
 }
 function musicThumb_(){return MUSIC.currentVideoId?`https://i.ytimg.com/vi/${encodeURIComponent(MUSIC.currentVideoId)}/hqdefault.jpg`:""}
+function musicDecodeText_(value){
+ const el=document.createElement("textarea");
+
+ el.innerHTML=String(value??"")
+  .replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;");
+
+ return el.value;
+}
 function musicCenterHtml_(msg=""){
  musicSyncNow_();let vol=65;try{if(MUSIC.ready)vol=MUSIC.player.getVolume()}catch(_){}
  let presets=MUSIC.presets.map((p,i)=>`<div class="musicPreset"><b>🎵 ${esc(p.name)}</b><button class="btn ${p.playlist?"primaryAction":""}" onclick="musicPlayPreset_(${i})">${p.playlist?"Play":"Set playlist"}</button></div>`).join("");
@@ -2366,8 +2375,8 @@ const albumInfo=r.verified&&r.verifiedTracks?.length
  return `<div class="musicSearchResult">
   <img src="${esc(r.thumbnail||"")}" alt="">
   <div>
-   <b>${esc(r.title||"Track")}</b>
-   <span>${esc(r.channel||"YouTube")}${esc(albumInfo)}</span>
+   <b>${esc(musicDecodeText_(r.title||"Track"))}</b>
+<span>${esc(musicDecodeText_(r.channel||"YouTube"))}${esc(albumInfo)}</span>
   </div>
   <button class="btn primaryAction"
    onclick="musicPlaySearchResult_(${i})">▶ Play</button>
@@ -2553,8 +2562,7 @@ function musicSearchAlbum_(q,autoPlay=false){
  MUSIC.searchResults=[];
  musicRefreshUi_();
 
- google.script.run
- .withSuccessHandler(r=>{
+ google.script.run.withSuccessHandler(r=>{
   MUSIC.searching=false;
 
   if(!r?.ok||!r.items?.length){
@@ -2566,15 +2574,45 @@ function musicSearchAlbum_(q,autoPlay=false){
 
   MUSIC.searchResults=r.items;
 
-  musicRefreshUi_(
-   `Found ${r.items.length} possible album matches.`
+  const verified=r.items.find(a=>
+   a.verified&&a.verifiedTracks?.length
   );
- })
- .withFailureHandler(e=>{
+
+  if(autoPlay&&verified){
+   const artist=r.metadata?.artist||verified.channel;
+   const title=r.metadata?.title||verified.title;
+
+   MUSIC.currentAlbum=verified;
+   MUSIC.shuffle=false;
+
+   speak_(`Playing ${title} by ${artist}, in original album order.`);
+
+   musicPlayQueue_(verified.verifiedTracks);
+   return;
+  }
+
+  const msg=verified
+   ?`Found a verified ${verified.verifiedTracks.length}-track album.`
+   :r.metadata
+    ?"Album found, but I couldn't verify every original recording."
+    ?"Album matches found. Original track listing could not be verified.";
+
+  if(autoPlay){
+   openMusicCenter();
+   speak_(msg+" Please select a playlist.");
+  }
+
+  musicRefreshUi_(msg);
+
+ }).withFailureHandler(e=>{
   MUSIC.searching=false;
-  musicRefreshUi_(e?.message||String(e));
- })
- .searchNoradAlbum(q);
+
+  const msg=e?.message||String(e);
+  musicRefreshUi_(msg);
+
+  if(autoPlay)speak_("Album search failed.");
+
+ }).searchNoradAlbum(q);
 }
 function voiceMusicPlay_(q){
  musicLoadPresets_();
