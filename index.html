@@ -2388,19 +2388,208 @@ function musicFindPreset_(q){
  q=String(q||"").toLowerCase().trim();return MUSIC.presets.findIndex(p=>p.playlist&&(q.includes(String(p.name).toLowerCase())||String(p.name).toLowerCase().includes(q)));
 }
 function musicSearchBackend_(q,autoPlay=false){
- q=String(q||"").trim();if(!q)return;MUSIC.lastQuery=q;MUSIC.searching=true;MUSIC.searchResults=[];musicRefreshUi_();
- google.script.run.withSuccessHandler(r=>{MUSIC.searching=false;if(!r?.ok){musicRefreshUi_(r?.message||"Music search failed.");return}MUSIC.searchResults=Array.isArray(r.items)?r.items:[];if(autoPlay&&MUSIC.searchResults.length){musicPlaySearchResult_(0);return}musicRefreshUi_(MUSIC.searchResults.length?`Found ${MUSIC.searchResults.length} music matches.`:"No playable music matches found.");}).withFailureHandler(e=>{MUSIC.searching=false;musicRefreshUi_(e?.message||String(e));}).searchNoradMusic(q,8);
+ q=String(q||"").trim();
+ if(!q)return;
+
+ MUSIC.lastQuery=q;
+ MUSIC.searching=true;
+ MUSIC.searchResults=[];
+ musicRefreshUi_();
+
+ google.script.run
+ .withSuccessHandler(r=>{
+  MUSIC.searching=false;
+
+  if(!r?.ok){
+   musicRefreshUi_(r?.message||"Music search failed.");
+   return;
+  }
+
+  MUSIC.searchResults=Array.isArray(r.items)?r.items:[];
+
+  if(autoPlay&&MUSIC.searchResults.length){
+   musicPlayQueue_(MUSIC.searchResults);
+   return;
+  }
+
+  musicRefreshUi_(
+   MUSIC.searchResults.length
+   ?`Found ${MUSIC.searchResults.length} music matches.`
+   :"No playable music matches found."
+  );
+ })
+ .withFailureHandler(e=>{
+  MUSIC.searching=false;
+  musicRefreshUi_(e?.message||String(e));
+ })
+ .searchNoradMusic(q,8);
 }
-function musicSearchUI_(){let q=document.getElementById("musicSearchInput")?.value.trim();if(q)musicSearchBackend_(q,false)}
+function musicSearchUI_(){
+ const q=document.getElementById("musicSearchInput")?.value.trim();
+ if(!q)return;
+
+ if(/\b(album|record|full album|entire album)\b/i.test(q)){
+  musicSearchAlbum_(q,false);
+ }else{
+  musicSearchBackend_(q,false);
+ }
+}
 function musicPlayVideo_(id,title="",artist=""){if(!id)return;ensureYouTubePlayer_();if(!MUSIC.ready){setTimeout(()=>musicPlayVideo_(id,title,artist),400);return}try{MUSIC.currentVideoId=id;MUSIC.currentTitle=title||"Music";MUSIC.currentArtist=artist||"YouTube";MUSIC.player.loadVideoById(id);musicRefreshUi_()}catch(_){musicRefreshUi_("That track could not be played.")}}
-function musicPlaySearchResult_(i){let r=MUSIC.searchResults?.[i];if(r)musicPlayVideo_(r.videoId,r.title,r.channel)}
+function musicPlayQueue_(items){
+ const tracks=(items||[]).filter(x=>x&&x.videoId);
+ if(!tracks.length){
+  musicRefreshUi_("No playable tracks found.");
+  return;
+ }
+
+ ensureYouTubePlayer_();
+
+ if(!MUSIC.ready){
+  setTimeout(()=>musicPlayQueue_(tracks),400);
+  return;
+ }
+
+ try{
+  MUSIC.queue=tracks;
+  MUSIC.shuffle=false;
+  MUSIC.currentVideoId=tracks[0].videoId;
+  MUSIC.currentTitle=tracks[0].title||"Music";
+  MUSIC.currentArtist=tracks[0].channel||"YouTube";
+
+  MUSIC.player.loadPlaylist(
+   tracks.map(x=>x.videoId),0,0
+  );
+
+  MUSIC.player.setLoop(false);
+  MUSIC.player.setShuffle(false);
+  musicRefreshUi_();
+
+ }catch(e){
+  musicRefreshUi_("Unable to play the music queue.");
+ }
+}
+function musicPlaySearchResult_(i){
+ const r=MUSIC.searchResults?.[i];
+ if(!r)return;
+
+ if(r.playlistId){
+  musicPlayAlbum_(r);
+  return;
+ }
+
+ if(r.videoId){
+  musicPlayVideo_(r.videoId,r.title,r.channel);
+ }
+}
+
+function musicPlayAlbum_(album){
+ if(!album?.playlistId)return;
+
+ ensureYouTubePlayer_();
+
+ if(!MUSIC.ready){
+  setTimeout(()=>musicPlayAlbum_(album),500);
+  return;
+ }
+
+ try{
+  MUSIC.queue=[];
+  MUSIC.shuffle=false;
+  MUSIC.currentAlbum=album;
+  MUSIC.currentTitle=album.title||"Album";
+  MUSIC.currentArtist=album.channel||"YouTube";
+
+  MUSIC.player.loadPlaylist({
+   list:album.playlistId,
+   listType:"playlist",
+   index:0,
+   startSeconds:0
+  });
+
+  MUSIC.player.setLoop(false);
+  MUSIC.player.setShuffle(false);
+
+  musicRefreshUi_();
+
+ }catch(e){
+  musicRefreshUi_("Unable to play that album.");
+ }
+}
 function musicRandom_(){MUSIC.searching=true;musicRefreshUi_();google.script.run.withSuccessHandler(r=>{MUSIC.searching=false;if(!r?.ok||!r.item){musicRefreshUi_(r?.message||"NORAD couldn't find a random track.");return}musicPlayVideo_(r.item.videoId,r.item.title,r.item.channel)}).withFailureHandler(e=>{MUSIC.searching=false;musicRefreshUi_(e?.message||String(e));}).randomNoradMusic()}
 function musicMoreLikeThis_(){musicSearchBackend_([MUSIC.currentArtist,MUSIC.currentTitle].filter(Boolean).join(" ")||"Americana country rock",true)}
 
+function musicSearchAlbum_(q,autoPlay=false){
+ q=String(q||"").trim();
+ if(!q)return;
+
+ MUSIC.lastQuery=q;
+ MUSIC.searching=true;
+ MUSIC.searchResults=[];
+ musicRefreshUi_();
+
+ google.script.run
+ .withSuccessHandler(r=>{
+  MUSIC.searching=false;
+
+  if(!r?.ok||!r.items?.length){
+   const msg=r?.message||"I couldn't find that album.";
+   musicRefreshUi_(msg);
+   if(autoPlay)speak_(msg);
+   return;
+  }
+
+  MUSIC.searchResults=r.items;
+
+  musicRefreshUi_(
+   `Found ${r.items.length} possible album matches.`
+  );
+ })
+ .withFailureHandler(e=>{
+  MUSIC.searching=false;
+  musicRefreshUi_(e?.message||String(e));
+ })
+ .searchNoradAlbum(q);
+}
 function voiceMusicPlay_(q){
- musicLoadPresets_();q=String(q||"").trim();let i=musicFindPreset_(q);
- if(i>=0){musicPlayPreset_(i);speak_(`Playing ${MUSIC.presets[i].name}.`);return}
- let searchQ=/\sby\s/i.test(q)?`${q} official audio`:q;speak_(`Looking for ${q}.`);musicSearchBackend_(searchQ,true);
+ musicLoadPresets_();
+ q=String(q||"").trim();
+ if(!q)return;
+
+ const normalized=q.toLowerCase().normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"");
+
+ const isAlbum=
+  /\b(album|record|full album|entire album)\b/i.test(normalized)||
+  /\bblack album\b/i.test(normalized)||
+  /\bceline dion\b.*\b(christmas|xmas)\b/i.test(normalized);
+
+ if(isAlbum){
+  let albumQuery=q.replace(
+   /\b(?:the entire album|the full album|the album|entire album|full album|album)\s+/gi,""
+  ).trim();
+
+  if(/\bblack album\b/i.test(q)){
+   albumQuery="Black Album by Metallica";
+  }
+
+  speak_(`Looking for the album ${albumQuery}.`);
+  musicSearchAlbum_(albumQuery,true);
+  return;
+ }
+
+ let i=musicFindPreset_(q);
+
+ if(i>=0){
+  musicPlayPreset_(i);
+  speak_(`Playing ${MUSIC.presets[i].name}.`);
+  return;
+ }
+
+ let searchQ=/\sby\s/i.test(q)
+  ?`${q} official audio`:q;
+
+ speak_(`Looking for ${q}.`);
+ musicSearchBackend_(searchQ,true);
 }
 musicLoadPresets_();
 ensureYouTubePlayer_();
