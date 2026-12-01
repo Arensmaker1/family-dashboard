@@ -2595,7 +2595,7 @@ function musicSearchAlbum_(q,autoPlay=false){
    ?`Found a verified ${verified.verifiedTracks.length}-track album.`
    :r.metadata
     ?"Album found, but I couldn't verify every original recording."
-    ?"Album matches found. Original track listing could not be verified.";
+    :"Album matches found. Original track listing could not be verified.";
 
   if(autoPlay){
    openMusicCenter();
