@@ -2585,10 +2585,13 @@ function musicSearchBackend_(q,autoPlay=false){
 
   if(!r?.ok){
    musicRefreshUi_(r?.message||"Music search failed.");
+   musicDiagnostic_("failure",q,r?.message);if(autoPlay)speak_("Music search failed.");
    return;
   }
 
   MUSIC.searchResults=Array.isArray(r.items)?r.items:[];
+  musicDiagnostic_(MUSIC.searchResults.length?"success":"failure",q,MUSIC.searchResults.length+" matches");
+  if(autoPlay&&!MUSIC.searchResults.length)speak_("I could not find a playable music match.");
 
   if(autoPlay&&MUSIC.searchResults.length){
    musicPlayQueue_(MUSIC.searchResults);
@@ -2604,6 +2607,7 @@ function musicSearchBackend_(q,autoPlay=false){
  .withFailureHandler(e=>{
   MUSIC.searching=false;
   musicRefreshUi_(e?.message||String(e));
+  musicDiagnostic_("failure",q,e?.message||String(e));if(autoPlay)speak_("Music search failed.");
  })
  .searchNoradMusic(q,8);
 }
@@ -2727,6 +2731,7 @@ function musicSearchAlbum_(q,autoPlay=false){
 
   if(!r?.ok||!r.items?.length){
    const msg=r?.message||"I couldn't find that album.";
+   musicDiagnostic_("failure",q,msg);
    musicRefreshUi_(msg);
    if(autoPlay)speak_(msg);
    return;
@@ -2738,6 +2743,7 @@ function musicSearchAlbum_(q,autoPlay=false){
    a.verified&&a.verifiedTracks?.length
   );
 
+  musicDiagnostic_(verified?"success":"failure",q,verified?"Verified album":"Album not verified");
   if(autoPlay&&verified){
    const artist=r.metadata?.artist||verified.channel;
    const title=r.metadata?.title||verified.title;
@@ -2770,6 +2776,7 @@ function musicSearchAlbum_(q,autoPlay=false){
   const msg=e?.message||String(e);
   musicRefreshUi_(msg);
 
+  musicDiagnostic_("failure",q,msg);
   if(autoPlay)speak_("Album search failed.");
 
  }).searchNoradAlbum(q);
@@ -2784,6 +2791,7 @@ function voiceMusicPlay_(q){
  .replace(/[\u0300-\u036f]/g,"");
 
  const isAlbum=
+  /^(?:the )?blackening by machine head$|^demanufacture by fear factory$/i.test(normalized)||
   /\b(album|record|full album|entire album)\b/i.test(normalized)||
   /\bblack album\b/i.test(normalized)||
   /\bceline dion\b.*\b(christmas|xmas)\b/i.test(normalized);
@@ -3959,6 +3967,15 @@ function normalizeVoiceCommand_(raw){
  swaps.forEach(([r,v])=>n=n.replace(r,v));
  return n.replace(/\s+/g," ").trim();
 }
+function openVoiceDiagnostics_(){
+ let rows=[];try{rows=JSON.parse(localStorage.getItem("noradVoice21Log")||"[]")}catch(_){}
+ openModal(`<h2>🎙️ Voice Diagnostics</h2><div class="note">Latest 40 routing and music events, newest first.</div><textarea id="noradVoiceLogText" readonly style="width:100%;height:45vh;box-sizing:border-box">${esc(JSON.stringify(rows,null,2))}</textarea><div class="actions"><button class="btn" onclick="copyVoiceDiagnostics_()">Copy Log</button><button class="btn" onclick="openVoiceDiagnostics_()">Refresh</button><button class="btn" onclick="openNoradSystemControl_()">Back</button></div><div id="noradVoiceLogStatus" class="note"></div>`);
+}
+async function copyVoiceDiagnostics_(){
+ const t=document.getElementById("noradVoiceLogText"),status=document.getElementById("noradVoiceLogStatus");
+ try{await navigator.clipboard.writeText(t.value);status.textContent="Copied."}catch(_){t.focus();t.select();status.textContent="Select and copy the log manually."}
+}
+function musicDiagnostic_(stage,query,message){voiceCommandDebug_(query,"music: "+stage+" — "+String(message||""),stage==="success");}
 function voiceCommandDebug_(raw,n,handled){
  try{
   let log=JSON.parse(localStorage.getItem("noradVoice21Log")||"[]");
@@ -4099,8 +4116,9 @@ function voiceClockTime_(value){
 }
 function voiceCalendarSearch_(query){let q=String(query||"").toLowerCase().replace(/\b(the|our|my)\b/g," ").replace(/\s+/g," ").trim();let words=q.split(" ").filter(x=>x.length>2),now=Date.now()-3600000,rows=(D?.events||[]).filter(e=>new Date(e.start).getTime()>=now).filter(e=>{let s=String(e.title||"").toLowerCase();return words.length&&words.every(w=>s.includes(w))}).sort((a,b)=>new Date(a.start)-new Date(b.start));if(!rows.length)return `I don't see an upcoming calendar item matching ${query}.`;let e=rows[0],d=new Date(e.start),when=e.allDay?d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"}):d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+" at "+voiceClockTime_(d);return `${e.title} is ${when}.`}
 function handleVoiceCommand_(raw){
- let n=normalizeVoiceCommand_(raw),m,handled=true;
+ let n=normalizeVoiceCommand_(raw).replace(/^(?:hey |okay |ok )?lewis\b[ ,:.-]*/i,""),m,handled=true;
  const done=()=>{voiceCommandDebug_(raw,n,true);return true};
+ if(/^(?:open|show) (?:the )?voice diagnostics$/.test(n)){openVoiceDiagnostics_();return done()}
  if(/^(?:(?:what is|whats|tell me|give me|read|read me|show me|open|start) (?:the |my |our )?)?(?:morning |daily )?brief(?:ing)?(?: today)?$|^(?:what is|whats) (?:the |our )?(?:morning |daily )?brief(?:ing)?$/.test(n)){openMorningBrief();speak_("Opening the morning brief.");return done()}
 
  if(/stop listening|voice off|microphone off|stop voice|quit listening|turn off (?:the )?mic/.test(n)){stopVoiceSession(false);return done()}
@@ -4189,7 +4207,7 @@ if(/^(?:turn off keep playing|disable keep playing|stop continuous playback)$/.t
  return done();
 }
 
-if(/^stop (?:the )?music$/.test(n)){
+if(/^(?:stop (?:the )?(?:music|playback|song)|stop playing(?: music)?|turn (?:the )?music off)$/.test(n)){
  musicKeepPlaying_(false);
 
  if(MUSIC.ready){
@@ -4906,7 +4924,7 @@ function sendWeekGroceries(){
 // V10.0.0 — hidden touchscreen System Control / Maintenance Mode
 const NORAD_COMPANION_BASE_="http://127.0.0.1:38471";
 let noradBrandHoldTimer_=null,noradBrandHoldFired_=false;
-function openNoradSystemControl_(){openModal(`<div class="noradSystemPanel"><h2>🛰️ Kitchen NORAD System Control</h2><div class="note">Desktop controls for the Kitchen NORAD station.</div><div class="noradNightPanel"><b>🌙 Night Mode</b><div class="noradNightMeta">${noradNightStatusText_()}</div><div class="noradNightActions"><button class="btn" onclick="testNoradNightMode_()">🌙 Test Night Mode Now</button><button class="btn" onclick="wakeNoradNight_();closeModal()">☀️ Wake Screen</button></div></div><div class="noradNightPanel"><b>🖼️ Family Photo Screensaver</b><div class="noradNightMeta">Starts after 30 minutes of daytime inactivity. Night Mode always takes priority.</div><div class="noradNightActions"><button class="btn" onclick="closeModal();testNoradPhotoScreensaver_()">🖼️ Test Photos Now</button><button class="btn" onclick="refreshNoradPhotos_()">🔄 Refresh Photo List</button></div></div><div class="noradSystemWarning"><b>Maintenance Mode</b><br>Closes the Kitchen NORAD kiosk and suspends automatic recovery so Windows can be used normally. The local companion remains available.</div><div class="noradSystemActions"><button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="openRendererDiagnostics_()">🩺 Diagnostics</button><button class="btn noradMaintenanceBtn" onclick="confirmNoradMaintenance_()">🛠️ Maintenance Mode</button></div><div id="noradSystemState" class="noradSystemState"></div></div>`);}
+function openNoradSystemControl_(){openModal(`<div class="noradSystemPanel"><h2>🛰️ Kitchen NORAD System Control</h2><div class="note">Desktop controls for the Kitchen NORAD station.</div><div class="noradNightPanel"><b>🌙 Night Mode</b><div class="noradNightMeta">${noradNightStatusText_()}</div><div class="noradNightActions"><button class="btn" onclick="testNoradNightMode_()">🌙 Test Night Mode Now</button><button class="btn" onclick="wakeNoradNight_();closeModal()">☀️ Wake Screen</button></div></div><div class="noradNightPanel"><b>🖼️ Family Photo Screensaver</b><div class="noradNightMeta">Starts after 30 minutes of daytime inactivity. Night Mode always takes priority.</div><div class="noradNightActions"><button class="btn" onclick="closeModal();testNoradPhotoScreensaver_()">🖼️ Test Photos Now</button><button class="btn" onclick="refreshNoradPhotos_()">🔄 Refresh Photo List</button></div></div><div class="noradSystemWarning"><b>Maintenance Mode</b><br>Closes the Kitchen NORAD kiosk and suspends automatic recovery so Windows can be used normally. The local companion remains available.</div><div class="noradSystemActions"><button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="openRendererDiagnostics_()">🩺 Diagnostics</button><button class="btn" onclick="openVoiceDiagnostics_()">🎙️ Voice Diagnostics</button><button class="btn noradMaintenanceBtn" onclick="confirmNoradMaintenance_()">🛠️ Maintenance Mode</button></div><div id="noradSystemState" class="noradSystemState"></div></div>`);}
 function confirmNoradMaintenance_(){
   openModal(`<div class="noradSystemPanel"><h2>🛠️ Enter Maintenance Mode?</h2><div class="noradSystemWarning">Kitchen NORAD will close and return to Windows. Automatic recovery will be suspended until the station is started again.</div><div class="noradSystemActions"><button class="btn" onclick="openNoradSystemControl_()">Cancel</button><button id="noradMaintenanceConfirm" class="btn noradConfirmBtn" onclick="enterNoradMaintenance_()">Enter Maintenance Mode</button></div><div id="noradSystemState" class="noradSystemState"></div></div>`);
 }
