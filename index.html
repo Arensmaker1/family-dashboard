@@ -3589,6 +3589,9 @@ function voiceFinish_(seq){
 // V9.17.2 — speech-only normalization. Display text remains untouched.
 function speechNormalize_(text){
  let t=String(text||"");
+ // Batch 2B: remove visual emoji clusters only from spoken text.
+ t=t.replace(/[#*0-9]\uFE0F?\u20E3|\p{Regional_Indicator}{1,2}|\p{Extended_Pictographic}(?:[\uFE0E\uFE0F]|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:[\uFE0E\uFE0F]|\p{Emoji_Modifier})?)*/gu," ")
+    .replace(/[\uFE0E\uFE0F\u200D]/g,"");
  // Team/school shorthand that commonly appears in ESPN/calendar strings.
  const phrases=[
    [/\bMichigan\s+St\.?\b/gi,"Michigan State"],
@@ -3629,12 +3632,15 @@ function speechNormalize_(text){
    [/\bqts?\.?\b/gi,"quart"],[/\bpts?\.?\b/gi,"pint"],
    [/\bcups?\b/gi,"cup"],[/\bc\.(?=\s|$)/gi,"cup"],
    [/\bml\b/gi,"milliliter"],[/\bL\b/g,"liter"],[/\bg\b/gi,"gram"],[/\bkg\b/gi,"kilogram"],
-   [/\bin\.?\b/gi,"inch"],[/\bmins?\.?\b/gi,"minute"],[/\bhrs?\.?\b/gi,"hour"]
+   [/\bmins?\.?\b/gi,"minute"],[/\bhrs?\.?\b/gi,"hour"]
  ];
  kitchenUnits.forEach(([re,v])=>{t=t.replace(re,v)});
+ // Expand inch only with explicit measurement punctuation or a dimension adjective.
+ // Bare "in" remains a preposition, including "cook for 5 in the oven".
+ t=t.replace(/(\d+(?:\.\d+)?(?:\s+\d+\/\d+|\/\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])\s*(?:in\.(?![A-Za-z])|in(?=\s*[-–]\s*(?:thick|wide|long|deep|pieces?|cubes?|slices?)\b)|in(?=\s+(?:thick|wide|long|deep|pieces?|cubes?|slices?)\b)|["″])/gi,"$1 inch");
  // Pluralize common spoken units when the written quantity is clearly not one.
  t=t.replace(/\b(\d+(?:\.\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞]|\d+\s+\d+\/\d+|\d+\/\d+)\s+(tablespoon|teaspoon|fluid ounce|ounce|pound|quart|pint|cup|milliliter|liter|gram|kilogram|inch|minute|hour)\b/gi,(m,q,u)=>{
-   const one=/^(?:1|1\.0+)$/.test(q.trim()); return q+" "+u+(one?"":"s");
+   const one=/^(?:1|1\.0+)$/.test(q.trim()); return q+" "+u+(one?"":u.toLowerCase()==="inch"?"es":"s");
  });
  // Common recipe fractions sound much more natural when expanded before TTS.
  const fractions=[["⅛","one eighth"],["¼","one quarter"],["⅓","one third"],["⅜","three eighths"],["½","one half"],["⅝","five eighths"],["⅔","two thirds"],["¾","three quarters"],["⅞","seven eighths"]];
