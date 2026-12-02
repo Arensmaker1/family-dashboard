@@ -4247,16 +4247,17 @@ function handleVoiceCommand_(raw){
  if(/^(?:close|exit|dismiss|done with) (?:the )?(?:notes|family notes)$/.test(n)){closeModal();speak_("Notes closed.");return done()}
  if(/^(?:close|exit|dismiss|done with) (?:the )?(?:timers?|timer center)$/.test(n)){closeModal();speak_("Timers closed.");return done()}
  if(/^(?:close|exit|dismiss|done with) (?:the )?(?:lights|lighting|lights center|exterior lights)$/.test(n)){closeModal();speak_("Exterior lighting closed.");return done()}
- if((m=n.match(/^(?:open|find|show|search for|pull up) (?:the )?(?:recipe for )?(.+?)(?: recipe)?$/))&&!/^(?:recipes|recipe center)$/.test(m[1])){let q=m[1].trim();ensureKitchenData_(()=>{let rows=kitchenRecipeRows_(),needle=q.toLowerCase(),hit=rows.find(x=>String(x.name||"").toLowerCase()===needle)||rows.find(x=>String(x.name||"").toLowerCase().includes(needle));if(hit){openRecipes();setTimeout(()=>openKitchenRecipe_(hit._source||"library",hit.id),80);speak_(`Opening ${hit.name}.`)}else speak_(`I couldn't find a recipe matching ${q}.`)});return done()}
- if(/^(?:when|what day) (?:does|do|is|are) (.+?)(?: go out| happen| scheduled| due)?$/.test(n)&&!voiceSportsTeamFromText_(n)){let q=(n.match(/^(?:when|what day) (?:does|do|is|are) (.+?)(?: go out| happen| scheduled| due)?$/)||[])[1]||"";speak_(voiceCalendarSearch_(q));return done()}
  // V10.1 Cook Mode priority: core recipe navigation outranks music/global fall-throughs.
   if(cookRecipe&&document.getElementById("cookOverlay")?.classList.contains("open")){
     let steps=cookRecipe.steps||[], current=()=>steps[cookStep]||"";
     if(/^(?:start|start cooking|start recipe|start the recipe|begin|begin recipe|first step|step one|read (?:me )?(?:the )?first step|read step one|what(?:'s| is) (?:the )?first step|go to (?:the )?first step)$/.test(n)){cookJumpStep(0);speak_(`Step 1. ${steps[0]||""}`);return done()}
-    if(/^(?:read|say|tell me|give me|show me|go to|move to)?\s*(?:the )?(?:next|following)\s*(?:recipe |cooking )?(?:step|instruction|direction)(?: in| on| of)?(?: the| this)? recipe?$/.test(n)||/^(?:what is next|whats next|what next|next|next step|continue|keep going|move on|go on)$/.test(n)){if(cookStep<steps.length-1)cookNextStep();speak_(`Step ${cookStep+1}. ${current()}`);return done()}
+    if(/^(?:read(?: me)?|say|tell me|give me|show me|go to|move to)?\s*(?:the )?(?:next|following)\s*(?:recipe |cooking )?(?:step|instruction|direction)(?: (?:in|on|of) (?:the |this )?recipe)?$/.test(n)||/^(?:what is next|whats next|what next|next|next step|continue|keep going|move on|go on)$/.test(n)){if(cookStep<steps.length-1)cookNextStep();speak_(`Step ${cookStep+1}. ${current()}`);return done()}
+    if(/^(?:previous|previous step|last step|back|go back|go back a step|(?:read(?: me)?|say|tell me|go to) (?:the )?(?:previous|last|prior) (?:step|instruction|direction))$/.test(n)){cookPrevStep();speak_(`Step ${cookStep+1}. ${current()}`);return done()}
     if(/^(?:read|say|tell me|repeat)(?: me)?(?: this| the| current)?(?: recipe| cooking)? (?:step|instruction|direction)$/.test(n)||/^(?:repeat|again|say that again|read that again|repeat that|repeat step)$/.test(n)){speak_(`Step ${cookStep+1}. ${current()}`);return done()}
   }
 
+ if((m=n.match(/^(?:open|find|show|search for|pull up) (?:the )?(?:recipe for )?(.+?)(?: recipe)?$/))&&!/^(?:recipes|recipe center)$/.test(m[1])){let q=m[1].trim();ensureKitchenData_(()=>{let rows=kitchenRecipeRows_(),needle=q.toLowerCase(),hit=rows.find(x=>String(x.name||"").toLowerCase()===needle)||rows.find(x=>String(x.name||"").toLowerCase().includes(needle));if(hit){openRecipes();setTimeout(()=>openKitchenRecipe_(hit._source||"library",hit.id),80);speak_(`Opening ${hit.name}.`)}else speak_(`I couldn't find a recipe matching ${q}.`)});return done()}
+ if(/^(?:when|what day) (?:does|do|is|are) (.+?)(?: go out| happen| scheduled| due)?$/.test(n)&&!voiceSportsTeamFromText_(n)){let q=(n.match(/^(?:when|what day) (?:does|do|is|are) (.+?)(?: go out| happen| scheduled| due)?$/)||[])[1]||"";speak_(voiceCalendarSearch_(q));return done()}
   // V9.21 Music Center voice controls.
  if(/^(?:keep playing|keep the music going|keep playing music|continuous playback|turn on keep playing)$/.test(n)){
  musicKeepPlaying_(true);
@@ -4298,7 +4299,7 @@ if(/^pause (?:the )?music$/.test(n)){
  if(/open (?:the )?(?:music|music center)/.test(n)){openMusicCenter();speak_("Opening Music Center.");return done()}
 
  // Short conversational memory: continue the last grocery action for two minutes.
- if(voiceContextIs_("groceries") && ((m=n.match(/^(?:add\s+)?(.+?)\s+too$/)) || (m=n.match(/^(?:and|also|plus)\s+(.+)$/)))){voiceAddGroceries_(m[1]);return done()}
+ if(voiceContextIs_("groceries") && !/\b(?:what|when|where|why|who|how|should|could|would|need|leave|heading|timer|step|song|recipe|calendar|weather|chores|dinner)\b/.test(n) && ((m=n.match(/^(?:add\s+)?(.+?)\s+too$/)) || (m=n.match(/^(?:and|also|plus)\s+(.+)$/)))){voiceAddGroceries_(m[1]);return done()}
 
  if((m=n.match(/(?:timer|countdown) (?:for )?(\d+(?:\.\d+)?) (?:minute|min)s?/))){voiceStartTimer_(m[1]);return done()}
  if((m=n.match(/(?:give me|i need|do) (?:a )?(\d+(?:\.\d+)?) (?:minute|min)s? (?:timer|countdown)/))){voiceStartTimer_(m[1]);return done()}
@@ -4328,7 +4329,7 @@ if(/^pause (?:the )?music$/.test(n)){
    let when=m[2]||(/tomorrow/.test(n)?"tomorrow":"tonight"),d=new Date();if(when==="tomorrow")d.setDate(d.getDate()+1);voiceAssignDinnerRecipe_(m[1],d);return true
  }
 
- if((m=n.match(/(?:add|put|throw) (.+?) (?:to|on|onto) (?:the )?(?:grocery|groceries|grocery list)$/))){voiceAddGroceries_(m[1]);return done()}
+ if((m=n.match(/^(?:add|put|throw) (.+?) (?:to|on|onto) (?:the )?(?:grocery|groceries|grocery list)$/))){voiceAddGroceries_(m[1]);return done()}
  if((m=n.match(/^(?:we are out of|we're out of|out of) (.+)$/))){voiceAddGroceries_(m[1]);return done()}
 
 
@@ -4378,12 +4379,12 @@ if(/^pause (?:the )?music$/.test(n)){
    }
    // Next step / what's next / continue.
    if(/^(?:what is next|whats next|what next|next|next step|next instruction|next direction|continue|keep going|move on|go on)$/.test(n)||
-      /(?:read|say|tell me|give me|go to|move to|show me).*(?:next|following).*(?:step|instruction|direction)?/.test(n)){
+      /^(?:read(?: me)?|say|tell me|give me|go to|move to|show me) (?:the )?(?:next|following) (?:step|instruction|direction)$/.test(n)){
       if(cookStep<steps.length-1)cookNextStep();speak_(`Step ${cookStep+1}. ${current()}`);return true
    }
    // Previous step.
    if(/^(?:previous|previous step|last step|back|go back|go back a step|what was the last step)$/.test(n)||
-      /(?:read|say|tell me|give me|go to|move to|show me).*(?:previous|last|prior).*(?:step|instruction|direction)?/.test(n)){
+      /^(?:read(?: me)?|say|tell me|give me|go to|move to|show me) (?:the )?(?:previous|last|prior) (?:step|instruction|direction)$/.test(n)){
       cookPrevStep();speak_(`Step ${cookStep+1}. ${current()}`);return true
    }
    if(/^(?:repeat|again|say that again|read that again|repeat that|repeat step)$/.test(n)){speak_(`Step ${cookStep+1}. ${current()}`);return true}
