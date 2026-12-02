@@ -1616,7 +1616,20 @@ function maybeRareCreature(){let r=Math.random();if(r<.0015)summonUfo();else if(
 function cryptidTestKey(e){if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==="b"){e.preventDefault();summonBigfoot(true)}if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==="u"){e.preventDefault();summonUfo()}if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==="a"){e.preventDefault();summonBigfootAbduction()}}
 let secretSeq=[],secretTarget=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","Enter"];
 function secretKey(e){secretSeq.push(e.key);secretSeq=secretSeq.slice(-secretTarget.length);if(secretSeq.join("|")===secretTarget.join("|")){let g=document.createElement("div");g.className="godMode";g.textContent="FAMILY DASHBOARD: GOD MODE ENABLED";document.body.appendChild(g);launchConfetti("⚡");setTimeout(()=>g.remove(),3800)}}
-function choresFor(d){return S.chores.map((x,i)=>({...x,i})).filter(x=>x.days.includes(d.getDay()))}
+// Batch 3: stable legacy numeric slots and effective-dated schedules.
+function choreRows_(rows){return rows.map((x,i)=>({...x,i:Number.isInteger(x.slot)?x.slot:i}))}
+function choresFor(d){let rows=choreEditOriginal||S.chores,history=S.choreScheduleHistory||[];for(let j=history.length-1;j>=0;j--){if(key(d)>=history[j].from){rows=history[j].rows;break}if(j===0)rows=history[0].rows}return choreRows_(rows).filter(x=>x.days.includes(d.getDay()))}
+function choreScheduleSave_(before,after,today){
+ let history=S.choreScheduleHistory||[], tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);let from=key(tomorrow);
+ let old=choreRows_(before).map(({i,...x})=>({...x,slot:i}));
+ let next=Math.max(S.choreNextSlot||0,...old.map(x=>x.slot+1),0);
+ // Reserve even orphaned legacy completion slots.
+ for(let k of Object.keys(S.completions||{})){let m=k.match(/^\d{4}-\d{2}-\d{2}-(\d+)$/);if(m)next=Math.max(next,Number(m[1])+1)}
+ let rows=after.map(x=>({...x,slot:Number.isInteger(x.slot)?x.slot:next++}));
+ if(!history.length)history=[{from:"0000-01-01",rows:old}];
+ history=history.filter(x=>x.from<from);history.push({from,rows:JSON.parse(JSON.stringify(rows))});
+ S.choreScheduleHistory=history;S.choreNextSlot=next;S.chores=rows;
+}
 let suppressDayClickUntil=0;
 function calendarOverlap_(a,b){if(a.allDay||b.allDay)return false;return new Date(a.start)<new Date(b.end)&&new Date(b.start)<new Date(a.end)&&a.calendar!==b.calendar}
 function eventHasConflict_(e,list){return list.some(x=>x!==e&&calendarOverlap_(e,x))}
@@ -1714,7 +1727,7 @@ function persist(cb){
    alert("NORAD protected your data by blocking this save: "+(err?.message||String(err))+"\n\nStop editing this page. Reload to retrieve the latest settings.");
  }).saveDashboardSettings(payload);
 }
-function chore(i,on){let who=(S.chores[i]&&S.chores[i].who)||"Kid";S.completions[key(sel)+"-"+i]=on;if(!on)delete S.completions[key(sel)+"-"+i];if(on)checkChoreCelebrations(who);renderDetail();persist()}
+function chore(i,on){let who=(choresFor(sel).find(x=>x.i===i)||{}).who||"Kid";S.completions[key(sel)+"-"+i]=on;if(!on)delete S.completions[key(sel)+"-"+i];if(on)checkChoreCelebrations(who);renderDetail();persist()}
 function toggleCal(x){let n=decodeURIComponent(x),i=S.hiddenCalendars.indexOf(n);i>=0?S.hiddenCalendars.splice(i,1):S.hiddenCalendars.push(n);renderCal();renderDetail();renderGlance();renderCountdowns();persist()}
 function showAll(){S.hiddenCalendars=[];renderCal();renderDetail();persist()}
 function move(n){view=new Date(view.getFullYear(),view.getMonth()+n,1);renderCal();activity()}
@@ -1739,14 +1752,14 @@ function closeModal(){
  requestAnimationFrame(()=>{try{if(bg&&bg.style.display==="none"&&m)m.innerHTML=""}catch(_){}});
 }
 function dayChecks(x,i){return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d,n)=>`<label class="daycheck"><input type="checkbox" id="cd${i}_${n}" ${x.days.includes(n)?"checked":""}>${d}</label>`).join("")}
-function choreEditorData(){return S.chores.map((x,i)=>{let n=document.getElementById("cn"+i),w=document.getElementById("cw"+i);if(!n||!w)return x;return{name:n.value,who:w.value,days:[0,1,2,3,4,5,6].filter(d=>{let c=document.getElementById(`cd${i}_${d}`);return c&&c.checked})}})}
+function choreEditorData(){return S.chores.map((x,i)=>{let n=document.getElementById("cn"+i),w=document.getElementById("cw"+i);if(!n||!w)return x;return{...x,slot:x.slot,name:n.value,who:w.value,days:[0,1,2,3,4,5,6].filter(d=>{let c=document.getElementById(`cd${i}_${d}`);return c&&c.checked})}})}
 function choresDirty(){if(!choreEditOriginal)return false;return JSON.stringify(choreEditorData())!==JSON.stringify(choreEditOriginal)}
-function openChores(){if(!choreEditOriginal)choreEditOriginal=JSON.parse(JSON.stringify(S.chores));modalMode="chores";openModal(`<h2>Edit recurring chores</h2><div class="note">Check the days each chore should appear.</div><div>${S.chores.map((x,i)=>`<div class="choreEdit"><div class="choreTop"><input id="cn${i}" value="${esc(x.name)}" placeholder="Chore"><input id="cw${i}" value="${esc(x.who)}" placeholder="Who"><button class="x" onclick="delChore(${i})">×</button></div><div class="daychecks">${dayChecks(x,i)}</div></div>`).join("")}</div><button class="btn" onclick="addChore()">+ Add chore</button><div class="actions"><button class="btn" onclick="cancelChores()">Cancel</button><button class="btn" onclick="saveChores()">Save</button></div>`,{closeAction:"cancelChores()"})}
+function openChores(){if(!choreEditOriginal){S.chores=choreRows_(S.chores).map(({i,...x})=>({...x,slot:i}));choreEditOriginal=JSON.parse(JSON.stringify(S.chores));}modalMode="chores";openModal(`<h2>Edit recurring chores</h2><div class="note">Check the days each chore should appear. Saved schedule changes take effect tomorrow.</div><div>${S.chores.map((x,i)=>`<div class="choreEdit"><div class="choreTop"><input id="cn${i}" value="${esc(x.name)}" placeholder="Chore"><input id="cw${i}" value="${esc(x.who)}" placeholder="Who"><button class="x" onclick="delChore(${i})">×</button></div><div class="daychecks">${dayChecks(x,i)}</div></div>`).join("")}</div><button class="btn" onclick="addChore()">+ Add chore</button><div class="actions"><button class="btn" onclick="cancelChores()">Cancel</button><button class="btn" onclick="saveChores()">Save</button></div>`,{closeAction:"cancelChores()"})}
 function captureChoreEdits(){S.chores=choreEditorData()}
-function addChore(){captureChoreEdits();S.chores.push({name:"",who:"",days:[1,2,3,4,5]});openChores();let n=document.getElementById("cn"+(S.chores.length-1));if(n){n.focus();n.scrollIntoView({block:"nearest"})}}
+function addChore(){captureChoreEdits();S.chores.push({slot:null,name:"",who:"",days:[1,2,3,4,5]});openChores();let n=document.getElementById("cn"+(S.chores.length-1));if(n){n.focus();n.scrollIntoView({block:"nearest"})}}
 function delChore(i){captureChoreEdits();S.chores.splice(i,1);openChores()}
 function cancelChores(){let dirty=choresDirty();if(dirty&&!confirm("You have unsaved chore changes. Discard them?"))return;if(choreEditOriginal)S.chores=JSON.parse(JSON.stringify(choreEditOriginal));choreEditOriginal=null;modalMode="";document.getElementById("modalbg").style.display="none";renderDetail()}
-function saveChores(){S.chores=choreEditorData().map(x=>({name:x.name.trim(),who:x.who.trim(),days:x.days})).filter(x=>x.name);choreEditOriginal=null;modalMode="";document.getElementById("modalbg").style.display="none";renderDetail();persist()}
+function saveChores(){let rows=choreEditorData().map(x=>({...x,name:x.name.trim(),who:x.who.trim()})).filter(x=>x.name);if(!rows.length){alert("Keep at least one chore; removing all chores requires maintenance.");return}choreScheduleSave_(choreEditOriginal||S.chores,rows,new Date());choreEditOriginal=null;modalMode="";document.getElementById("modalbg").style.display="none";renderDetail();persist()}
 // V10.4 — ordered, clickable weekly menu (legacy text remains compatible)
 const NORAD_MENU_DAYS_=["MON","TUE","WED","THU","FRI","SAT","SUN"];
 function noradMenuRecipe_(name){
