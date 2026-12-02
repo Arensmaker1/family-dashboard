@@ -1,0 +1,24 @@
+{
+  "id": "./index.html",
+  "name": "Kitchen NORAD",
+  "short_name": "NORAD",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d13",
+  "theme_color": "#0b1017",
+  "icons": [
+    {
+      "src": "./norad-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./norad-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
