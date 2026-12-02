@@ -2410,9 +2410,9 @@ function musicPanelTick_(){
  try{const t=MUSIC.player.getCurrentTime(),d=MUSIC.player.getDuration(),bar=document.getElementById("musicProgress"),label=document.getElementById("musicTimeLabel");if(bar&&document.activeElement!==bar){bar.max=d||1;bar.value=t||0;}if(label)label.textContent=musicTime_(t)+" / "+musicTime_(d); }catch(_){}
 }
 function musicSeek_(v){if(MUSIC.ready)try{MUSIC.player.seekTo(Number(v),true)}catch(_){}}
-function musicCancelPending_(){MUSIC.request=(MUSIC.request||0)+1;MUSIC.afterSpeech=null;MUSIC.resumeAfterSpeech=false;}
+function musicCancelPending_(){MUSIC.request=(MUSIC.request||0)+1;MUSIC.afterSpeech=null;MUSIC.resumeAfterSpeech=false;MUSIC.scheduledResume=false;}
 function musicAfterSpeech_(fn,request=MUSIC.request||0){MUSIC.resumeAfterSpeech=false;MUSIC.afterSpeech={fn,request};if(!voiceSpeaking)musicReleaseSpeech_();}
-function musicReleaseSpeech_(){const pending=MUSIC.afterSpeech;MUSIC.afterSpeech=null;const resume=MUSIC.resumeAfterSpeech;MUSIC.resumeAfterSpeech=false;const request=MUSIC.request||0;setTimeout(()=>{if(request!==(MUSIC.request||0))return;if(voiceSpeaking){if(pending&&!MUSIC.afterSpeech)MUSIC.afterSpeech=pending;else if(resume)MUSIC.resumeAfterSpeech=true;return;}if(pending&&pending.request===request)pending.fn();else if(resume&&MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){}},500);}
+function musicReleaseSpeech_(){const pending=MUSIC.afterSpeech;MUSIC.afterSpeech=null;const resume=MUSIC.resumeAfterSpeech;MUSIC.resumeAfterSpeech=false;const request=MUSIC.request||0;if(resume)MUSIC.scheduledResume=true;setTimeout(()=>{if(request!==(MUSIC.request||0))return;if(resume)MUSIC.scheduledResume=false;if(voiceSpeaking){if(pending&&!MUSIC.afterSpeech)MUSIC.afterSpeech=pending;else if(resume)MUSIC.resumeAfterSpeech=true;return;}if(pending&&pending.request===request)pending.fn();else if(resume&&MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){}},500);}
 function musicStop_(){musicCancelPending_();musicKeepPlaying_(false);if(MUSIC.ready)try{MUSIC.player.stopVideo()}catch(_){}musicRefreshUi_();}
 function musicRepeat_(){MUSIC.repeat=!MUSIC.repeat;if(MUSIC.ready)try{MUSIC.player.setLoop(MUSIC.repeat)}catch(_){}musicRefreshUi_();}
 function musicQueueHtml_(){let ids=[],idx=-1;try{ids=MUSIC.player.getPlaylist()||[];idx=MUSIC.player.getPlaylistIndex()}catch(_){}if(!ids.length)return "";return `<h3>UP NEXT</h3><div class="musicQueueList">${ids.map((id,i)=>{const t=(MUSIC.queue||[]).find(x=>x.videoId===id);return `<div class="musicQueueRow ${i===idx?'active':''}"><button class="btn" onclick="musicQueueJump_(${i})">${i===idx?'▶':i+1}</button><span>${esc(musicDecodeText_(t?.title||(i===idx?MUSIC.currentTitle:"YouTube track "+(i+1))))}</span></div>`}).join("")}</div>`;}
@@ -2458,11 +2458,11 @@ function musicSavePresetRow_(i){
 function musicPlayPreset_(i){
  let p=MUSIC.presets[i];if(!p?.playlist){musicRefreshUi_("Add a playlist URL or ID for that button first.");return}
  ensureYouTubePlayer_();
- if(!MUSIC.ready){setTimeout(()=>musicPlayPreset_(i),500);return}
+ if(!MUSIC.ready){const request=MUSIC.request||0;setTimeout(()=>{if(request===(MUSIC.request||0))musicPlayPreset_(i)},500);return}
   musicResetRadio_();
  try{MUSIC.player.loadPlaylist({list:p.playlist,listType:"playlist",index:0,startSeconds:0});setTimeout(()=>{try{MUSIC.player.setShuffle(MUSIC.shuffle)}catch(_){}},600);MUSIC.currentTitle=p.name;MUSIC.currentArtist="Playlist";musicRefreshUi_()}catch(e){musicRefreshUi_("YouTube could not load that playlist.")}
 }
-function musicTogglePlay_(){musicCancelPending_();if(!MUSIC.ready){ensureYouTubePlayer_();return}try{MUSIC.playing?MUSIC.player.pauseVideo():MUSIC.player.playVideo()}catch(_){}}
+function musicTogglePlay_(){const pause=MUSIC.playing||MUSIC.resumeAfterSpeech||MUSIC.scheduledResume;musicCancelPending_();if(!MUSIC.ready){ensureYouTubePlayer_();return}try{pause?MUSIC.player.pauseVideo():MUSIC.player.playVideo()}catch(_){}}
 function musicNext_(){if(MUSIC.ready)try{MUSIC.player.nextVideo()}catch(_){}}
 function musicPrevious_(){if(MUSIC.ready)try{MUSIC.player.previousVideo()}catch(_){}}
   function musicContinueRadio_(){
@@ -2647,7 +2647,7 @@ function musicSearchUI_(){
   musicSearchBackend_(q,false);
  }
 }
-function musicPlayVideo_(id,title="",artist=""){if(!id)return;ensureYouTubePlayer_();if(!MUSIC.ready){setTimeout(()=>musicPlayVideo_(id,title,artist),400);return}try{MUSIC.currentVideoId=id;MUSIC.currentTitle=title||"Music";MUSIC.currentArtist=artist||"YouTube";MUSIC.player.loadVideoById(id);musicRefreshUi_()}catch(_){musicRefreshUi_("That track could not be played.")}}
+function musicPlayVideo_(id,title="",artist=""){if(!id)return;ensureYouTubePlayer_();if(!MUSIC.ready){const request=MUSIC.request||0;setTimeout(()=>{if(request===(MUSIC.request||0))musicPlayVideo_(id,title,artist)},400);return}try{MUSIC.currentVideoId=id;MUSIC.currentTitle=title||"Music";MUSIC.currentArtist=artist||"YouTube";MUSIC.player.loadVideoById(id);musicRefreshUi_()}catch(_){musicRefreshUi_("That track could not be played.")}}
 function musicPlayQueue_(items){
  const tracks=(items||[]).filter(x=>x&&x.videoId);
  if(!tracks.length){
@@ -2658,7 +2658,7 @@ function musicPlayQueue_(items){
  ensureYouTubePlayer_();
 
  if(!MUSIC.ready){
-  setTimeout(()=>musicPlayQueue_(tracks),400);
+  const request=MUSIC.request||0;setTimeout(()=>{if(request===(MUSIC.request||0))musicPlayQueue_(tracks)},400);
   return;
  }
 
@@ -2713,7 +2713,7 @@ function musicPlayAlbum_(album){
  ensureYouTubePlayer_();
 
  if(!MUSIC.ready){
-  setTimeout(()=>musicPlayAlbum_(album),500);
+  const request=MUSIC.request||0;setTimeout(()=>{if(request===(MUSIC.request||0))musicPlayAlbum_(album)},500);
   return;
  }
 
@@ -3646,13 +3646,13 @@ function browserSpeakFallback_(text,seq){
    u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
  }catch(e){voiceFinish_(seq)}
 }
-async function speak_(text){
+async function speak_(text,suppressMusicResume=false){
  text=String(text||"").trim();if(!text)return;
  if(!/BLEEPING|Holy BLEEP/.test(text))text=lewisPersonality_(text);
  text=speechNormalize_(text);
  const seq=++noradVoiceSeq_;
  voiceSpeaking=true;
- if(MUSIC.ready&&!MUSIC.resumeAfterSpeech)try{if(MUSIC.player.getPlayerState()===1){MUSIC.resumeAfterSpeech=true;MUSIC.player.pauseVideo();}}catch(_){}
+ if(!suppressMusicResume&&MUSIC.ready&&!MUSIC.resumeAfterSpeech)try{if(MUSIC.player.getPlayerState()===1){MUSIC.resumeAfterSpeech=true;MUSIC.player.pauseVideo();}}catch(_){}
  // Never let the dashboard hear its own voice.
  try{if(voiceRecognition){voiceRecognition.abort();voiceRecognition=null}}catch(e){}
  try{speechSynthesis?.cancel()}catch(e){}
@@ -4255,7 +4255,7 @@ if(/^(?:turn off keep playing|disable keep playing|stop continuous playback)$/.t
 if(/^(?:no+ )?(?:stop (?:the )?(?:music|playback|song)|stop playing(?: music)?|turn (?:the )?music off)$/.test(n)){
  musicStop_();
 
- speak_("Music stopped.");
+ speak_("Music stopped.",true);
  return done();
 }
 
@@ -4265,7 +4265,7 @@ if(/^pause (?:the )?music$/.test(n)){
   try{MUSIC.player.pauseVideo()}catch(_){}
  }
 
- speak_("Music paused.");
+ speak_("Music paused.",true);
  return done();
 }
  if(/^(?:resume|continue|play) (?:the )?music$/.test(n)){musicCancelPending_();speak_("Music resumed.");musicAfterSpeech_(()=>{if(MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){}});return done()}
