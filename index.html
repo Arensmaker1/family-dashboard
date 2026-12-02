@@ -1216,7 +1216,9 @@ if(!msg.id) return;
 })();
 </script>
 
-</head><body><div id="noradNightScreen"><div id="noradNightClock">12:00 AM</div></div><div id="noradPhotoScreen" aria-hidden="true"><img id="noradPhotoA" class="noradPhotoLayer" alt=""><img id="noradPhotoB" class="noradPhotoLayer" alt=""><div id="noradPhotoHint">Touch anywhere to return to Kitchen NORAD</div></div><div id="themeDecor" class="themeDecor"></div>
+<style>
+#modal:has(.musicCenterWrap){width:min(1050px,94vw);max-height:90vh}.musicCenterWrap{max-width:none}.musicNow{grid-template-columns:minmax(100px,180px) 1fr}.musicControls .btn{min-height:44px}.musicQueueList{max-height:210px;overflow:auto}.musicQueueRow{display:flex;align-items:center;gap:12px;padding:5px;border-bottom:1px solid var(--l)}.musicQueueRow.active{background:var(--p)}#musicVideoSlot{width:min(100%,560px);aspect-ratio:16/9;margin:12px auto;background:#000;min-height:200px}#ytMusicPlayerHost iframe{width:100%!important;height:100%!important;display:block}
+</style></head><body><div id="noradNightScreen"><div id="noradNightClock">12:00 AM</div></div><div id="noradPhotoScreen" aria-hidden="true"><img id="noradPhotoA" class="noradPhotoLayer" alt=""><img id="noradPhotoB" class="noradPhotoLayer" alt=""><div id="noradPhotoHint">Touch anywhere to return to Kitchen NORAD</div></div><div id="themeDecor" class="themeDecor"></div>
 <div id="load">Loading Family Dashboard…</div><div id="app"><header><div class="brand" id="familyTitle">🏠 Family Dashboard</div><div class="controls"><button class="btn" onclick="move(-1)">‹</button><button class="btn" onclick="today()">Today</button><button id="appearanceToggle" class="btn appearanceToggle" onclick="toggleAppearance()" title="Switch light/dark appearance" aria-label="Switch light/dark appearance">🌙</button><div id="month" class="month"></div><button class="btn" onclick="move(1)">›</button></div><div class="clock"><span id="clock"></span><small id="mainWeather">Weather loading…</small><div id="weatherReaction" class="weatherReaction"></div><div id="fridayMode" class="fridayMode"></div><div id="countdowns" class="countdownStrip"></div><small id="sync"></small></div></header>
 <div id="glanceStrip" class="glanceStrip"></div>
 <div id="calendarTimerStrip" class="calendarTimerStrip" aria-live="polite"></div>
@@ -2336,7 +2338,7 @@ let oldYouTubeReady_=window.onYouTubeIframeAPIReady;
 window.onYouTubeIframeAPIReady=function(){try{if(typeof oldYouTubeReady_==="function")oldYouTubeReady_()}catch(_){}createYouTubeMusicPlayer_()};
 function createYouTubeMusicPlayer_(){
  if(MUSIC.player||!window.YT?.Player)return;
- MUSIC.player=new YT.Player("ytMusicPlayer",{height:"180",width:"320",playerVars:{playsinline:1,controls:0,rel:0},events:{
+ MUSIC.player=new YT.Player("ytMusicPlayer",{height:"180",width:"320",playerVars:{playsinline:1,controls:1,rel:0},events:{
   onReady:e=>{MUSIC.ready=true;try{e.target.setVolume(65)}catch(_){}musicRefreshUi_()},
   onStateChange:e=>{
  MUSIC.playing=e.data===YT.PlayerState.PLAYING;
@@ -2395,6 +2397,27 @@ function musicDecodeText_(value){
 
  return el.value;
 }
+function musicTime_(n){n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")}
+function musicPanelTick_(){
+ const host=document.getElementById("ytMusicPlayerHost"),slot=document.getElementById("musicVideoSlot"),bg=document.getElementById("modalbg");
+ if(!host)return;
+ if(slot&&bg?.style.display!=="none"){
+  const b=slot.getBoundingClientRect(),m=document.getElementById("modal").getBoundingClientRect();
+  if(b.top>=m.top&&b.bottom<=m.bottom&&b.width>0){Object.assign(host.style,{left:b.left+"px",top:b.top+"px",width:b.width+"px",height:b.height+"px",zIndex:"51"});}
+  else Object.assign(host.style,{left:"-9999px",top:"-9999px",width:"1px",height:"1px"});
+ }else Object.assign(host.style,{left:"-9999px",top:"-9999px",width:"1px",height:"1px"});
+ if(!MUSIC.ready)return;
+ try{const t=MUSIC.player.getCurrentTime(),d=MUSIC.player.getDuration(),bar=document.getElementById("musicProgress"),label=document.getElementById("musicTimeLabel");if(bar&&document.activeElement!==bar){bar.max=d||1;bar.value=t||0;}if(label)label.textContent=musicTime_(t)+" / "+musicTime_(d); }catch(_){}
+}
+function musicSeek_(v){if(MUSIC.ready)try{MUSIC.player.seekTo(Number(v),true)}catch(_){}}
+function musicCancelPending_(){MUSIC.request=(MUSIC.request||0)+1;MUSIC.afterSpeech=null;MUSIC.resumeAfterSpeech=false;}
+function musicAfterSpeech_(fn,request=MUSIC.request||0){MUSIC.resumeAfterSpeech=false;MUSIC.afterSpeech={fn,request};if(!voiceSpeaking)musicReleaseSpeech_();}
+function musicReleaseSpeech_(){const pending=MUSIC.afterSpeech;MUSIC.afterSpeech=null;const resume=MUSIC.resumeAfterSpeech;MUSIC.resumeAfterSpeech=false;const request=MUSIC.request||0;setTimeout(()=>{if(request!==(MUSIC.request||0))return;if(voiceSpeaking){if(pending&&!MUSIC.afterSpeech)MUSIC.afterSpeech=pending;else if(resume)MUSIC.resumeAfterSpeech=true;return;}if(pending&&pending.request===request)pending.fn();else if(resume&&MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){}},500);}
+function musicStop_(){musicCancelPending_();musicKeepPlaying_(false);if(MUSIC.ready)try{MUSIC.player.stopVideo()}catch(_){}musicRefreshUi_();}
+function musicRepeat_(){MUSIC.repeat=!MUSIC.repeat;if(MUSIC.ready)try{MUSIC.player.setLoop(MUSIC.repeat)}catch(_){}musicRefreshUi_();}
+function musicQueueHtml_(){let ids=[],idx=-1;try{ids=MUSIC.player.getPlaylist()||[];idx=MUSIC.player.getPlaylistIndex()}catch(_){}if(!ids.length)return "";return `<h3>UP NEXT</h3><div class="musicQueueList">${ids.map((id,i)=>{const t=(MUSIC.queue||[]).find(x=>x.videoId===id);return `<div class="musicQueueRow ${i===idx?'active':''}"><button class="btn" onclick="musicQueueJump_(${i})">${i===idx?'▶':i+1}</button><span>${esc(musicDecodeText_(t?.title||(i===idx?MUSIC.currentTitle:"YouTube track "+(i+1))))}</span></div>`}).join("")}</div>`;}
+function musicQueueJump_(i){musicCancelPending_();if(MUSIC.ready)try{MUSIC.player.playVideoAt(i)}catch(_){}}
+setInterval(musicPanelTick_,500);
 function musicCenterHtml_(msg=""){
  musicSyncNow_();let vol=65;try{if(MUSIC.ready)vol=MUSIC.player.getVolume()}catch(_){}
  let presets=MUSIC.presets.map((p,i)=>`<div class="musicPreset"><b>🎵 ${esc(p.name)}</b><button class="btn ${p.playlist?"primaryAction":""}" onclick="musicPlayPreset_(${i})">${p.playlist?"Play":"Set playlist"}</button></div>`).join("");
@@ -2416,9 +2439,9 @@ const albumInfo=r.verified&&r.verifiedTracks?.length
    onclick="musicPlaySearchResult_(${i})">▶ Play</button>
  </div>`;
 }).join("");
- return `<div class="musicCenterWrap"><div class="musicCenterHead"><div><h2>🎵 NORAD Music Center</h2><div class="musicHint">Ask Lewis for a song, artist, playlist, or let NORAD pick something.</div></div></div>${msg?`<div class="note">${esc(msg)}</div>`:""}<div class="musicNow"><div class="musicArt">${musicThumb_()?`<img src="${musicThumb_()}" alt="">`:"🎵"}</div><div><div class="musicTitle">${esc(MUSIC.currentTitle||"Nothing playing")}</div><div class="musicArtist">${esc(MUSIC.currentArtist||"Choose some music below")}</div><div class="musicControls"><button class="btn" onclick="musicPrevious_()">⏮</button><button class="btn primaryAction" onclick="musicTogglePlay_()">${MUSIC.playing?"⏸ Pause":"▶ Play"}</button><button class="btn" onclick="musicNext_()">⏭</button><button class="btn ${MUSIC.shuffle?"active":""}" onclick="musicShuffle_()">🔀 Shuffle</button><button class="btn ${MUSIC.keepPlaying?"active":""}" onclick="musicKeepPlaying_()">♾️ Keep Playing</button></div><div class="musicVolume"><span>🔈</span><input type="range" min="0" max="100" value="${vol}" oninput="musicVolume_(this.value)"><span>🔊</span></div></div></div><h3 style="margin:14px 0 6px">🔎 FIND SOMETHING</h3><div class="musicSearchRow"><input id="musicSearchInput" value="${esc(MUSIC.lastQuery||"")}" placeholder="Song, artist, album…" onkeydown="if(event.key==='Enter')musicSearchUI_()"><button class="btn primaryAction" onclick="musicSearchUI_()">Search</button></div><div class="musicDiscoveryActions"><button class="btn" onclick="musicRandom_()">🎲 Play Something</button><button class="btn" onclick="musicRandom_()">🔁 Something Else</button>${MUSIC.currentArtist?'<button class="btn" onclick="musicMoreLikeThis_()">✨ More Like This</button>':""}</div><div class="musicSearchStatus">${MUSIC.searching?"Searching the music bunker…":""}</div>${results?`<div class="musicSearchResults">${results}</div>`:""}<h3 style="margin:14px 0 6px">PLAYLISTS</h3><div class="musicPresetGrid">${presets}</div><div class="musicSetup"><h3>⚙️ PLAYLIST SETUP</h3><div class="musicHint">Paste a YouTube playlist URL or playlist ID.</div>${setup}</div><div class="actions"><button class="btn" onclick="closeModal()">Done</button></div></div>`;
+ return `<div class="musicCenterWrap"><div class="musicCenterHead"><div><h2>🎵 NORAD Music Center</h2><div class="musicHint">Ask Lewis for a song, artist, playlist, or let NORAD pick something.</div></div></div>${msg?`<div class="note">${esc(msg)}</div>`:""}<div class="musicNow"><div class="musicArt">${musicThumb_()?`<img src="${musicThumb_()}" alt="">`:"🎵"}</div><div><div class="musicTitle">${esc(MUSIC.currentTitle||"Nothing playing")}</div><div class="musicArtist">${esc(MUSIC.currentArtist||"Choose some music below")}</div><div class="musicControls"><button class="btn" onclick="musicPrevious_()">⏮</button><button class="btn primaryAction" onclick="musicTogglePlay_()">${MUSIC.playing?"⏸ Pause":"▶ Play"}</button><button class="btn" onclick="musicNext_()">⏭</button><button class="btn ${MUSIC.shuffle?"active":""}" onclick="musicShuffle_()">🔀 Shuffle</button><button class="btn ${MUSIC.keepPlaying?"active":""}" onclick="musicKeepPlaying_()">♾️ Keep Playing</button></div><div class="musicControls"><button class="btn" onclick="musicStop_()">⏹ Stop</button><button class="btn ${MUSIC.repeat?"active":""}" onclick="musicRepeat_()">🔁 Repeat</button></div><div class="musicVolume"><span>🔈</span><input type="range" min="0" max="100" value="${vol}" oninput="musicVolume_(this.value)"><span>🔊</span></div><div class="musicHint" id="musicTimeLabel">0:00 / 0:00</div><input id="musicProgress" aria-label="Playback position" type="range" min="0" max="1" step="1" value="0" style="width:100%" onchange="musicSeek_(this.value)"></div></div><div id="musicVideoSlot"></div>${musicQueueHtml_()}<h3 style="margin:14px 0 6px">🔎 FIND SOMETHING</h3><div class="musicSearchRow"><input id="musicSearchInput" value="${esc(MUSIC.lastQuery||"")}" placeholder="Song, artist, album…" onkeydown="if(event.key==='Enter')musicSearchUI_()"><button class="btn primaryAction" onclick="musicSearchUI_()">Search</button></div><div class="musicDiscoveryActions"><button class="btn" onclick="musicRandom_()">🎲 Play Something</button><button class="btn" onclick="musicRandom_()">🔁 Something Else</button>${MUSIC.currentArtist?'<button class="btn" onclick="musicMoreLikeThis_()">✨ More Like This</button>':""}</div><div class="musicSearchStatus">${MUSIC.searching?"Searching the music bunker…":""}</div>${results?`<div class="musicSearchResults">${results}</div>`:""}<h3 style="margin:14px 0 6px">PLAYLISTS</h3><div class="musicPresetGrid">${presets}</div><div class="musicSetup"><h3>⚙️ PLAYLIST SETUP</h3><div class="musicHint">Paste a YouTube playlist URL or playlist ID.</div>${setup}</div><div class="actions"><button class="btn" onclick="closeModal()">Done</button></div></div>`;
 }
-function openMusicCenter(){musicLoadPresets_();ensureYouTubePlayer_();openModal(musicCenterHtml_(),{closeAction:"closeModal()"});activity()}
+function openMusicCenter(){musicLoadPresets_();ensureYouTubePlayer_();openModal(musicCenterHtml_(),{closeAction:"closeModal()"});musicPanelTick_();activity()}
 function musicRefreshUi_(msg=""){
  musicSyncNow_();
  let m=document.getElementById("modal");if(m?.querySelector(".musicCenterWrap")){m.innerHTML=musicCenterHtml_(msg);m.insertAdjacentHTML("afterbegin",`<button class="uiCloseFloat" onclick="closeModal()" aria-label="Close Music Center" title="Close Music Center">✕</button>`);}
@@ -2439,7 +2462,7 @@ function musicPlayPreset_(i){
   musicResetRadio_();
  try{MUSIC.player.loadPlaylist({list:p.playlist,listType:"playlist",index:0,startSeconds:0});setTimeout(()=>{try{MUSIC.player.setShuffle(MUSIC.shuffle)}catch(_){}},600);MUSIC.currentTitle=p.name;MUSIC.currentArtist="Playlist";musicRefreshUi_()}catch(e){musicRefreshUi_("YouTube could not load that playlist.")}
 }
-function musicTogglePlay_(){if(!MUSIC.ready){ensureYouTubePlayer_();return}try{MUSIC.playing?MUSIC.player.pauseVideo():MUSIC.player.playVideo()}catch(_){}}
+function musicTogglePlay_(){musicCancelPending_();if(!MUSIC.ready){ensureYouTubePlayer_();return}try{MUSIC.playing?MUSIC.player.pauseVideo():MUSIC.player.playVideo()}catch(_){}}
 function musicNext_(){if(MUSIC.ready)try{MUSIC.player.nextVideo()}catch(_){}}
 function musicPrevious_(){if(MUSIC.ready)try{MUSIC.player.previousVideo()}catch(_){}}
   function musicContinueRadio_(){
@@ -2570,7 +2593,7 @@ function musicVolume_(v){if(MUSIC.ready)try{MUSIC.player.setVolume(Math.max(0,Ma
 function musicFindPreset_(q){
  q=String(q||"").toLowerCase().trim();return MUSIC.presets.findIndex(p=>p.playlist&&(q.includes(String(p.name).toLowerCase())||String(p.name).toLowerCase().includes(q)));
 }
-function musicSearchBackend_(q,autoPlay=false){
+function musicSearchBackend_(q,autoPlay=false,voiceRequest=null){
  q=String(q||"").trim();
  if(!q)return;
 
@@ -2581,6 +2604,7 @@ function musicSearchBackend_(q,autoPlay=false){
 
  google.script.run
  .withSuccessHandler(r=>{
+  if(voiceRequest!==null&&voiceRequest!==(MUSIC.request||0))return;
   MUSIC.searching=false;
 
   if(!r?.ok){
@@ -2595,7 +2619,8 @@ function musicSearchBackend_(q,autoPlay=false){
 
   if(autoPlay&&MUSIC.searchResults.length){
    openMusicCenter();
-   musicPlayQueue_(MUSIC.searchResults);
+   const tracks=MUSIC.searchResults.slice();
+   if(voiceRequest!==null){speak_("Playing "+q.replace(/^artist:/i,"").replace(/ official audio$/i,""));musicAfterSpeech_(()=>musicPlayQueue_(tracks),voiceRequest);}else musicPlayQueue_(tracks);
    return;
   }
 
@@ -2657,6 +2682,7 @@ function musicPlayQueue_(items){
  }
 }
 function musicPlaySearchResult_(i){
+ musicCancelPending_();
  const r=MUSIC.searchResults?.[i];
  if(!r)return;
    musicResetRadio_();
@@ -2718,7 +2744,7 @@ function musicRandom_(){
   musicResetRadio_();MUSIC.searching=true;musicRefreshUi_();google.script.run.withSuccessHandler(r=>{MUSIC.searching=false;if(!r?.ok||!r.item){musicRefreshUi_(r?.message||"NORAD couldn't find a random track.");return}musicPlayVideo_(r.item.videoId,r.item.title,r.item.channel)}).withFailureHandler(e=>{MUSIC.searching=false;musicRefreshUi_(e?.message||String(e));}).randomNoradMusic()}
 function musicMoreLikeThis_(){musicSearchBackend_([MUSIC.currentArtist,MUSIC.currentTitle].filter(Boolean).join(" ")||"Americana country rock",true)}
 
-function musicSearchAlbum_(q,autoPlay=false){
+function musicSearchAlbum_(q,autoPlay=false,voiceRequest=null){
  q=String(q||"").trim();
  if(!q)return;
 
@@ -2728,6 +2754,7 @@ function musicSearchAlbum_(q,autoPlay=false){
  musicRefreshUi_();
 
  google.script.run.withSuccessHandler(r=>{
+  if(voiceRequest!==null&&voiceRequest!==(MUSIC.request||0))return;
   MUSIC.searching=false;
 
   if(!r?.ok||!r.items?.length){
@@ -2755,7 +2782,7 @@ function musicSearchAlbum_(q,autoPlay=false){
    speak_(`Playing ${title} by ${artist}, in original album order.`);
 
    openMusicCenter();
-   musicPlayQueue_(verified.verifiedTracks);
+   if(voiceRequest!==null)musicAfterSpeech_(()=>musicPlayQueue_(verified.verifiedTracks),voiceRequest);else musicPlayQueue_(verified.verifiedTracks);
    return;
   }
 
@@ -2796,6 +2823,8 @@ function voiceMusicPlay_(q){
  if(!q)return;
   musicResetRadio_();
 
+ musicCancelPending_();
+ const request=MUSIC.request;
  q=canonicalVoiceMusicQuery_(q);
  const normalized=q.toLowerCase().normalize("NFD")
  .replace(/[\u0300-\u036f]/g,"");
@@ -2816,19 +2845,19 @@ function voiceMusicPlay_(q){
   }
 
   speak_(`Looking for the album ${albumQuery}.`);
-  musicSearchAlbum_(albumQuery,true);
+  musicSearchAlbum_(albumQuery,true,request);
   return;
  }
 
  let artist=q.match(/^(?:the )?(?:band|artist) (.+)$/i);
- if(artist){speak_(`Looking for music by ${artist[1]}.`);musicSearchBackend_("artist:"+artist[1],true);return;}
+ if(artist){speak_(`Looking for music by ${artist[1]}.`);musicSearchBackend_("artist:"+artist[1],true,request);return;}
  q=q.replace(/^(?:the )?(?:song|track) /i,"");
  let i=musicFindPreset_(q);
 
  if(i>=0){
   openMusicCenter();
-  musicPlayPreset_(i);
   speak_(`Playing ${MUSIC.presets[i].name}.`);
+  musicAfterSpeech_(()=>musicPlayPreset_(i),request);
   return;
  }
 
@@ -2836,7 +2865,7 @@ function voiceMusicPlay_(q){
   ?`${q} official audio`:q;
 
  speak_(`Looking for ${q}.`);
- musicSearchBackend_(searchQ,true);
+ musicSearchBackend_(searchQ,true,request);
 }
 musicLoadPresets_();
 ensureYouTubePlayer_();
@@ -3531,6 +3560,7 @@ let noradVoiceAudio_=null,noradVoiceSeq_=0;
 function voiceFinish_(seq){
  if(seq!==noradVoiceSeq_)return;
  voiceSpeaking=false;
+ musicReleaseSpeech_();
  if(voiceWanted&&!window._voiceQuick)setTimeout(ensureVoiceListening_,250);
 }
 // V9.17.2 — speech-only normalization. Display text remains untouched.
@@ -3622,6 +3652,7 @@ async function speak_(text){
  text=speechNormalize_(text);
  const seq=++noradVoiceSeq_;
  voiceSpeaking=true;
+ if(MUSIC.ready&&!MUSIC.resumeAfterSpeech)try{if(MUSIC.player.getPlayerState()===1){MUSIC.resumeAfterSpeech=true;MUSIC.player.pauseVideo();}}catch(_){}
  // Never let the dashboard hear its own voice.
  try{if(voiceRecognition){voiceRecognition.abort();voiceRecognition=null}}catch(e){}
  try{speechSynthesis?.cancel()}catch(e){}
@@ -4222,17 +4253,14 @@ if(/^(?:turn off keep playing|disable keep playing|stop continuous playback)$/.t
 }
 
 if(/^(?:no+ )?(?:stop (?:the )?(?:music|playback|song)|stop playing(?: music)?|turn (?:the )?music off)$/.test(n)){
- musicKeepPlaying_(false);
-
- if(MUSIC.ready){
-  try{MUSIC.player.stopVideo()}catch(_){}
- }
+ musicStop_();
 
  speak_("Music stopped.");
  return done();
 }
 
 if(/^pause (?:the )?music$/.test(n)){
+ musicCancelPending_();
  if(MUSIC.ready){
   try{MUSIC.player.pauseVideo()}catch(_){}
  }
@@ -4240,9 +4268,9 @@ if(/^pause (?:the )?music$/.test(n)){
  speak_("Music paused.");
  return done();
 }
- if(/^(?:resume|continue|play) (?:the )?music$/.test(n)){if(MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){};speak_("Music resumed.");return done()}
- if(/^(?:skip|next)(?: song| track)?$|^(?:skip|next) (?:the )?(?:song|track)$/.test(n)){musicNext_();speak_("Skipping.");return done()}
- if(/^(?:previous|last)(?: song| track)?$|^(?:go back|previous) (?:song|track)$/.test(n)){musicPrevious_();speak_("Going back.");return done()}
+ if(/^(?:resume|continue|play) (?:the )?music$/.test(n)){musicCancelPending_();speak_("Music resumed.");musicAfterSpeech_(()=>{if(MUSIC.ready)try{MUSIC.player.playVideo()}catch(_){}});return done()}
+ if(/^(?:skip|next)(?: song| track)?$|^(?:skip|next) (?:the )?(?:song|track)$/.test(n)){musicCancelPending_();speak_("Skipping.");musicAfterSpeech_(()=>musicNext_());return done()}
+ if(/^(?:previous|last)(?: song| track)?$|^(?:go back|previous) (?:song|track)$/.test(n)){musicCancelPending_();speak_("Going back.");musicAfterSpeech_(()=>musicPrevious_());return done()}
  if(/^(?:shuffle|shuffle the music|shuffle this playlist)$/.test(n)){musicShuffle_();speak_(MUSIC.shuffle?"Shuffle on.":"Shuffle off.");return done()}
  if(/^(?:what song is this|what is this song|what is playing|what's playing|whats playing)$/.test(n)){musicSyncNow_();speak_(MUSIC.currentTitle&&MUSIC.currentTitle!=="Nothing playing"?`${MUSIC.currentTitle}${MUSIC.currentArtist?` by ${MUSIC.currentArtist}`:""}.`:"Nothing is playing right now.");return done()}
  if(/^(?:play something|play something random|give me something|surprise me|random song|play a random song)$/.test(n)){musicRandom_();speak_("NORAD roulette.");return done()}
