@@ -2594,6 +2594,7 @@ function musicSearchBackend_(q,autoPlay=false){
   if(autoPlay&&!MUSIC.searchResults.length)speak_("I could not find a playable music match.");
 
   if(autoPlay&&MUSIC.searchResults.length){
+   openMusicCenter();
    musicPlayQueue_(MUSIC.searchResults);
    return;
   }
@@ -2743,7 +2744,7 @@ function musicSearchAlbum_(q,autoPlay=false){
    a.verified&&a.verifiedTracks?.length
   );
 
-  musicDiagnostic_(verified?"success":"failure",q,verified?"Verified album":"Album not verified");
+  musicDiagnostic_(verified?"success":"failure",q,verified?"Verified album":("Album not verified: "+(r.diagnostic||"No verification detail")));
   if(autoPlay&&verified){
    const artist=r.metadata?.artist||verified.channel;
    const title=r.metadata?.title||verified.title;
@@ -2753,6 +2754,7 @@ function musicSearchAlbum_(q,autoPlay=false){
 
    speak_(`Playing ${title} by ${artist}, in original album order.`);
 
+   openMusicCenter();
    musicPlayQueue_(verified.verifiedTracks);
    return;
   }
@@ -2781,12 +2783,20 @@ function musicSearchAlbum_(q,autoPlay=false){
 
  }).searchNoradAlbum(q);
 }
+function canonicalVoiceMusicQuery_(q){
+ q=String(q||"").trim();
+ if(/^(?:(?:the )?(?:full |entire )?album )?(?:d manufacturer|d manufacture|de manufacture|d90 factory|demonic factory|demonstrator|fracture|demanufacture) (?:by|bye) fear factory$/i.test(q))return "album Demanufacture by Fear Factory";
+ if(/^(?:(?:the )?(?:band|artist) )?machine head$/i.test(q)||/^(?:the )?band machine gun$/i.test(q))return "artist Machine Head";
+ if(/^(?:(?:the )?album )?(?:the )?blackening by machine head$/i.test(q))return "album The Blackening by Machine Head";
+ return q;
+}
 function voiceMusicPlay_(q){
  musicLoadPresets_();
  q=String(q||"").trim();
  if(!q)return;
   musicResetRadio_();
 
+ q=canonicalVoiceMusicQuery_(q);
  const normalized=q.toLowerCase().normalize("NFD")
  .replace(/[\u0300-\u036f]/g,"");
 
@@ -2810,9 +2820,13 @@ function voiceMusicPlay_(q){
   return;
  }
 
+ let artist=q.match(/^(?:the )?(?:band|artist) (.+)$/i);
+ if(artist){speak_(`Looking for music by ${artist[1]}.`);musicSearchBackend_("artist:"+artist[1],true);return;}
+ q=q.replace(/^(?:the )?(?:song|track) /i,"");
  let i=musicFindPreset_(q);
 
  if(i>=0){
+  openMusicCenter();
   musicPlayPreset_(i);
   speak_(`Playing ${MUSIC.presets[i].name}.`);
   return;
@@ -4119,7 +4133,7 @@ function handleVoiceCommand_(raw){
  let n=normalizeVoiceCommand_(raw).replace(/^(?:hey |okay |ok )?lewis\b[ ,:.-]*/i,""),m,handled=true;
  const done=()=>{voiceCommandDebug_(raw,n,true);return true};
  if(/^(?:open|show) (?:the )?voice diagnostics$/.test(n)){openVoiceDiagnostics_();return done()}
- if(/^(?:(?:what is|whats|tell me|give me|read|read me|show me|open|start) (?:the |my |our )?)?(?:morning |daily )?brief(?:ing)?(?: today)?$|^(?:what is|whats) (?:the |our )?(?:morning |daily )?brief(?:ing)?$/.test(n)){openMorningBrief();speak_("Opening the morning brief.");return done()}
+ if(/^(?:(?:what is|whats|tell me|give me|read|read me|show me|open|start) (?:the |my |our )?)?(?:morning |daily )?brief(?:ing)?(?: today)?$|^(?:what is|whats) (?:the |our )?(?:morning |daily )?brief(?:ing)?$/.test(n)){openMorningBrief();if(/^(?:read|give me|tell me)\b/.test(n)){try{speak_(voiceBriefIntel_())}catch(e){voiceCommandDebug_(raw,"brief narration failure: "+String(e),false);speak_("I could not prepare the spoken brief.")}}else speak_("Opening the morning brief.");return done()}
 
  if(/stop listening|voice off|microphone off|stop voice|quit listening|turn off (?:the )?mic/.test(n)){stopVoiceSession(false);return done()}
 
@@ -4207,7 +4221,7 @@ if(/^(?:turn off keep playing|disable keep playing|stop continuous playback)$/.t
  return done();
 }
 
-if(/^(?:stop (?:the )?(?:music|playback|song)|stop playing(?: music)?|turn (?:the )?music off)$/.test(n)){
+if(/^(?:no+ )?(?:stop (?:the )?(?:music|playback|song)|stop playing(?: music)?|turn (?:the )?music off)$/.test(n)){
  musicKeepPlaying_(false);
 
  if(MUSIC.ready){
