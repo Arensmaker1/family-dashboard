@@ -56,7 +56,7 @@
       "emoji": "☘️",
       "league": "college-football",
       "ok": false,
-      "error": "HTTP Error 400: Bad Request",
+      "error": "HTTP Error 504: Gateway Time-out",
       "live": null,
       "last": null,
       "next": null
@@ -75,6 +75,6 @@
     }
   ],
   "source": "ESPN public scoreboard via GitHub Actions",
-  "message": "Lions: HTTP Error 400: Bad Request | Tigers: HTTP Error 400: Bad Request | Pistons: HTTP Error 400: Bad Request | Red Wings: HTTP Error 400: Bad Request | Notre Dame: HTTP Error 400: Bad Request | Michigan State: HTTP Error 400: Bad Request",
-  "updatedAt": "2026-09-27T06:31:49.285724Z"
+  "message": "Lions: HTTP Error 400: Bad Request | Tigers: HTTP Error 400: Bad Request | Pistons: HTTP Error 400: Bad Request | Red Wings: HTTP Error 400: Bad Request | Notre Dame: HTTP Error 504: Gateway Time-out | Michigan State: HTTP Error 400: Bad Request",
+  "updatedAt": "2026-12-31T10:08:34.278743Z"
 }
